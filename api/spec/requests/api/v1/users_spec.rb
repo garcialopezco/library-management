@@ -51,24 +51,23 @@ RSpec.describe "Api::V1::Users", type: :request do
           expect(body["errors"]).not_to be_empty
         end
       end
+    end
+  end
 
-      response "201", "ignores a client-supplied role and creates a member" do
-        let(:payload) do
-          {
-            user: {
-              email_address: "sneaky@example.com",
-              password: "password123",
-              role: "librarian"
-            }
-          }
-        end
+  describe "role assignment" do
+    it "ignores a client-supplied role and creates a member" do
+      post "/api/v1/users",
+           params: {
+             user: {
+               email_address: "sneaky@example.com",
+               password: "password123",
+               role: "librarian"
+             }
+           },
+           as: :json
 
-        run_test! do |response|
-          body = JSON.parse(response.body)
-
-          expect(body.dig("user", "role")).to eq("member")
-        end
-      end
+      expect(response).to have_http_status(:created)
+      expect(JSON.parse(response.body).dig("user", "role")).to eq("member")
     end
   end
 end

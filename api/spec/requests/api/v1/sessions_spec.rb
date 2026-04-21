@@ -30,7 +30,7 @@ RSpec.describe "Api::V1::Sessions", type: :request do
         end
       end
 
-      response "401", "returns a generic error on wrong password" do
+      response "401", "returns a generic error when the password is wrong" do
         let!(:user) { create(:user, password: "password123") }
         let(:payload) { { email_address: user.email_address, password: "wrong-password" } }
 
@@ -39,7 +39,7 @@ RSpec.describe "Api::V1::Sessions", type: :request do
         end
       end
 
-      response "401", "returns the same generic error on unknown email" do
+      response "401", "returns a generic error for invalid credentials" do
         let(:payload) { { email_address: "nobody@example.com", password: "password123" } }
 
         run_test! do |response|

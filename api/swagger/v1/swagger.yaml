@@ -1,0 +1,83 @@
+---
+openapi: 3.0.1
+info:
+  title: Library Management API
+  version: v1
+  description: REST API for the Library Management System. See docs/FUNCTIONAL_REQUIREMENTS.md.
+paths:
+  "/api/v1/sessions":
+    post:
+      summary: Log in
+      tags:
+      - Authentication
+      parameters: []
+      responses:
+        '201':
+          description: returns a bearer token and the user
+        '401':
+          description: returns a generic error for invalid credentials
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email_address:
+                  type: string
+                  example: member@example.com
+                password:
+                  type: string
+                  example: password123
+              required:
+              - email_address
+              - password
+  "/api/v1/session":
+    delete:
+      summary: Log out
+      tags:
+      - Authentication
+      security:
+      - bearer_auth: []
+      responses:
+        '204':
+          description: destroys the current session
+  "/api/v1/users":
+    post:
+      summary: Sign up as a member
+      tags:
+      - Authentication
+      parameters: []
+      responses:
+        '201':
+          description: creates a member and returns a bearer token
+        '422':
+          description: rejects an invalid payload
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                user:
+                  type: object
+                  properties:
+                    email_address:
+                      type: string
+                      example: new@example.com
+                    password:
+                      type: string
+                      example: password123
+                  required:
+                  - email_address
+                  - password
+              required:
+              - user
+servers:
+- url: http://localhost:3000
+  description: Local development
+components:
+  securitySchemes:
+    bearer_auth:
+      type: http
+      scheme: bearer
+      bearerFormat: opaque
