@@ -13,3 +13,11 @@ pre-commit:
       root: "web/"
       glob: "web/**/*.{ts,tsx,css,json,md}"
       run: npx prettier --check {staged_files}
+    api-lint:
+      root: "api/"
+      glob: "api/**/*.rb"
+      run: bundle exec rubocop {staged_files}
+    api-specs:
+      root: "api/"
+      glob: "api/**/*.rb"
+      run: bundle exec rspec
