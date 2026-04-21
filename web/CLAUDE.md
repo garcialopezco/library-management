@@ -9,12 +9,14 @@ React SPA consuming the Rails API backend at `../api/`, implementing the UI for 
 Portfolio-quality interview project under live panel review. Optimize for clarity, accessibility, and a polished feel over novelty.
 
 Canonical sources (paths relative to this folder, so `../docs/` points to the monorepo docs):
+
 - User story (English, goes to panel): `../docs/library_management_user_story.md`.
 - Functional requirements catalog: `../docs/FUNCTIONAL_REQUIREMENTS.md`.
 - Design system (palette, typography, surface rules): `../docs/DESIGN.md`.
 - Architecture decision records: `../docs/adr/`.
 
 Key ADRs that drive this project:
+
 - ADR-001: split Rails API and React SPA.
 - ADR-003: bearer token authentication (the frontend stores the token and attaches it per request).
 - ADR-007: frontend state management (three buckets by lifetime).
@@ -55,18 +57,21 @@ Key ADRs that drive this project:
 ## Testing
 
 ### Tools
+
 - **Vitest** as the test runner (Vite-native, fast).
 - **React Testing Library** for component tests: query by role, assert user-visible behavior.
 - **MSW (Mock Service Worker)** for API mocking.
 - **@testing-library/user-event** for realistic interactions (not `fireEvent` unless necessary).
 
 ### Conventions
+
 - Test behavior, not implementation. Good: `"disables submit when ISBN is invalid"`. Bad: `"calls setFormError"`.
 - Query by role when possible (`getByRole('button', { name: /borrow/i })`). Test IDs only as a last resort.
 - Assert what the user sees, not what component state contains.
 - Co-locate tests: `BookList.tsx` and `BookList.test.tsx` in the same folder.
 
 ### Required tests
+
 - Auth flow: login success, login failure (credentials + network), logout clears session.
 - Role guard: member hitting librarian-only UI is redirected or gets a 403 view.
 - Form validation: book creation form blocks submit on invalid input, surfaces server errors on failure.
@@ -74,6 +79,7 @@ Key ADRs that drive this project:
 - Search: no-results state renders a constructive message.
 
 ### What to skip
+
 - Snapshot tests (noisy, rarely catch real bugs).
 - Testing library internals or third-party integrations.
 - Chasing 100% coverage. Aim for meaningful coverage on critical flows.
@@ -81,18 +87,21 @@ Key ADRs that drive this project:
 ## Code quality
 
 ### Linting and formatting
+
 - **ESLint** with `@typescript-eslint` and React plugins.
 - **Prettier** for formatting, integrated with ESLint so they do not fight.
 - Pre-commit hook (lefthook or husky) runs lint + type check.
 - No warnings in the browser console during typical flows.
 
 ### TypeScript
+
 - `strict: true` in `tsconfig.json`.
 - No `any`. Use `unknown` and narrow.
 - Validate API responses at the boundary with Zod.
 - Prefer type inference for internals; explicit types at public API surfaces and props.
 
 ### Conventions
+
 - Functional components only.
 - Early returns in handlers instead of deep nesting.
 - Co-locate related files per component.
@@ -101,6 +110,7 @@ Key ADRs that drive this project:
 - Avoid prop drilling beyond 2 levels; use composition or lift state to the nearest ancestor.
 
 ### Naming
+
 - Component files: `PascalCase.tsx`.
 - Hooks: `useSomething.ts`.
 - Utilities: `camelCase.ts`.
@@ -112,29 +122,34 @@ Key ADRs that drive this project:
 Three buckets by lifetime, each with a different mechanism. Full rationale in `../docs/adr/0007-frontend-state-management.md`.
 
 ### Server state: TanStack Query
+
 - Books, borrowings, dashboard metrics.
 - Every read goes through `useQuery`; every write through `useMutation`.
 - Mutations declare which query keys they invalidate.
 - Server data is **never** copied into `useState` or into the Zustand store.
 
 ### Session state: Zustand with `persist`
+
 - A single `useAuthStore` holds `{ token, user, login(), logout() }`.
 - `persist` middleware syncs with `localStorage`.
 - The HTTP client interceptor reads the token via `useAuthStore.getState().token`.
 - On a 401 response the interceptor calls `logout()` and redirects to login.
 
 ### Local UI state: `useState` / `useReducer`
+
 - Form values, modal open/closed, expand/collapse, focus flags.
 - Lives in the component that owns it. Lifted only when a parent legitimately needs it.
 - `useReducer` when the state shape is non-trivial.
 
 ### React 19 features where they fit
+
 - **`useOptimistic`** for borrow and return: UI reflects the pending state immediately, reverts on failure.
 - **`useTransition`** for search filtering: typing in the search box does not block on the list re-render.
 
 ## Architecture
 
 ### Structure
+
 - `src/pages/`: route-level components (one per URL).
 - `src/components/`: reusable UI primitives and composed pieces.
 - `src/features/`: feature-scoped logic grouped by domain (`books/`, `borrowings/`, `auth/`, `dashboard/`).
@@ -144,6 +159,7 @@ Three buckets by lifetime, each with a different mechanism. Full rationale in `.
 - `src/lib/`: framework-agnostic utilities.
 
 ### Principles
+
 - **Single responsibility** per component and hook.
 - **Presentation vs logic** separated when a component has both: container orchestrates, presentational renders.
 - **Composition over configuration.** If a component takes more than ~5 props, split it.
@@ -195,12 +211,14 @@ Concrete palette, typography, and radii are decided when the first screen is bui
 ## Git
 
 ### Commits
+
 - Imperative mood: `feat: add BookList search with debounced input`.
 - Conventional Commits prefix required.
 - Body (optional) explains WHY, not WHAT.
 - Small and focused: one commit per idea.
 
 ### Never
+
 - Force push to `main`.
 - Skip hooks with `--no-verify`.
 - Commit `.env` files or secrets.

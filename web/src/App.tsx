@@ -1,10 +1,26 @@
-function App() {
+import { BrowserRouter, Route, Routes } from "react-router";
+import AppLayout from "./components/AppLayout";
+import ProtectedRoute from "./components/ProtectedRoute";
+import BooksPage from "./pages/BooksPage";
+import LoginPage from "./pages/LoginPage";
+
+export function AppRoutes() {
   return (
-    <main className="min-h-screen bg-surface text-on-surface p-8">
-      <h1 className="font-display text-5xl text-primary">Library</h1>
-      <p className="mt-4 text-lg">The scaffold is working.</p>
-    </main>
+    <Routes>
+      <Route path="/login" element={<LoginPage />} />
+      <Route element={<ProtectedRoute />}>
+        <Route element={<AppLayout />}>
+          <Route path="/books" element={<BooksPage />} />
+        </Route>
+      </Route>
+    </Routes>
   );
 }
 
-export default App;
+export default function App() {
+  return (
+    <BrowserRouter>
+      <AppRoutes />
+    </BrowserRouter>
+  );
+}

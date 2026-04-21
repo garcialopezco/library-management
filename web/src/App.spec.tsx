@@ -1,12 +1,45 @@
 import { render, screen } from "@testing-library/react";
-import { describe, it, expect } from "vitest";
-import App from "./App";
+import { MemoryRouter } from "react-router";
+import { beforeEach, describe, it, expect } from "vitest";
+import { AppRoutes } from "./App";
+import { useAuthStore } from "./store/authStore";
 
-describe("App", () => {
-  it("renders the library placeholder", () => {
-    render(<App />);
+describe("router guard", () => {
+  beforeEach(() => {
+    useAuthStore.setState({ token: null, user: null });
+  });
+
+  it("redirects to login when the user has no token", async () => {
+    render(
+      <MemoryRouter initialEntries={["/books"]}>
+        <AppRoutes />
+      </MemoryRouter>,
+    );
+
     expect(
-      screen.getByRole("heading", { name: /library/i }),
+      await screen.findByRole("heading", { name: /sign in/i }),
+    ).toBeInTheDocument();
+  });
+
+  it("renders the protected page when the user has a token", async () => {
+    useAuthStore.setState({
+      token: "fake-token",
+      user: {
+        id: 1,
+        name: "Member User",
+        email: "member@library.org",
+        role: "member",
+      },
+    });
+
+    render(
+      <MemoryRouter initialEntries={["/books"]}>
+        <AppRoutes />
+      </MemoryRouter>,
+    );
+
+    expect(
+      await screen.findByRole("heading", { name: /books/i }),
     ).toBeInTheDocument();
   });
 });
