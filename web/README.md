@@ -21,7 +21,8 @@ npm install
 - `npm run test`: run the test suite once
 - `npm run test:watch`: run tests in watch mode
 - `npm run lint`: lint with ESLint
-- `npm run format`: format with Prettier
+- `npm run format:check`: verify formatting with Prettier (non-mutating)
+- `npm run format:fix`: apply Prettier formatting to all files
 - `npm run typecheck`: run TypeScript project references check
 
 ## Environment
