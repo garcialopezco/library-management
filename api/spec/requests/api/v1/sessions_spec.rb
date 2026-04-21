@@ -48,4 +48,24 @@ RSpec.describe "Api::V1::Sessions", type: :request do
       end
     end
   end
+
+  path "/api/v1/session" do
+    delete "Log out" do
+      tags "Authentication"
+      security [ { bearer_auth: [] } ]
+      produces "application/json"
+
+      response "204", "destroys the current session" do
+        let(:user) { create(:user) }
+        let(:session) { Session.create!(user: user) }
+        let(:Authorization) { "Bearer #{session.token}" }
+
+        run_test! do
+          expect(Session.exists?(session.id)).to be false
+        end
+      end
+    end
+
+    it_behaves_like "requires_authentication", :delete, "/api/v1/session"
+  end
 end

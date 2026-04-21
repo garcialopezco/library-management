@@ -1,4 +1,6 @@
 class ApplicationController < ActionController::API
+  include Authentication
+
   rescue_from ActiveRecord::RecordInvalid, with: :render_record_invalid
 
   private
