@@ -2,6 +2,7 @@ class Book < ApplicationRecord
   ISBN_FORMAT = /\A\d{9}[\dX]\z|\A\d{13}\z/
 
   before_validation :initialize_available_copies, on: :create
+  before_validation :shift_available_copies, on: :update, if: :will_save_change_to_total_copies?
 
   validates :title, :author, :genre, :isbn, :total_copies, presence: true
   validates :isbn, uniqueness: true, format: { with: ISBN_FORMAT }
@@ -13,6 +14,10 @@ class Book < ApplicationRecord
 
   def initialize_available_copies
     self.available_copies = total_copies
+  end
+
+  def shift_available_copies
+    self.available_copies = available_copies + (total_copies - total_copies_was)
   end
 
   def available_copies_within_total_copies

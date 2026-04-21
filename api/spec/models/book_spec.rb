@@ -52,6 +52,42 @@ RSpec.describe Book, type: :model do
         expect(book).not_to be_valid
         expect(book.errors[:available_copies]).to be_present
       end
+
+      it "raises when total_copies increases" do
+        # Given
+        book = create(:book, total_copies: 2)
+
+        # When
+        book.update!(total_copies: 5)
+
+        # Then
+        expect(book.available_copies).to eq(5)
+      end
+
+      it "lowers when total_copies decreases" do
+        # Given: a book with one borrowed copy (available < total)
+        book = create(:book, total_copies: 5)
+        book.update_column(:available_copies, 4)
+
+        # When
+        book.update!(total_copies: 3)
+
+        # Then
+        expect(book.available_copies).to eq(2)
+      end
+
+      it "rejects a decrease that would drive available_copies negative" do
+        # Given: a book with two borrowed copies (available_copies = 1)
+        book = create(:book, total_copies: 3)
+        book.update_column(:available_copies, 1)
+
+        # When / Then
+        expect { book.update!(total_copies: 1) }.to raise_error(ActiveRecord::RecordInvalid)
+
+        book.reload
+        expect(book.total_copies).to eq(3)
+        expect(book.available_copies).to eq(1)
+      end
     end
 
     context "isbn format" do
