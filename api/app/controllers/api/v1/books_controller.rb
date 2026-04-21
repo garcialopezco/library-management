@@ -25,6 +25,13 @@ module Api
         render json: BookSerializer.new(book).as_json
       end
 
+      def destroy
+        book = policy_scope(Book).find(params[:id])
+        authorize book
+        book.discard!
+        head :no_content
+      end
+
       private
 
       def filter_params

@@ -120,9 +120,10 @@ RSpec.describe "Api::V1::Books", type: :request do
     end
   end
 
-  it_behaves_like "requires_authentication", :get,   "/api/v1/books"
-  it_behaves_like "requires_authentication", :post,  "/api/v1/books"
-  it_behaves_like "requires_authentication", :patch, "/api/v1/books/1"
+  it_behaves_like "requires_authentication", :get,    "/api/v1/books"
+  it_behaves_like "requires_authentication", :post,   "/api/v1/books"
+  it_behaves_like "requires_authentication", :patch,  "/api/v1/books/1"
+  it_behaves_like "requires_authentication", :delete, "/api/v1/books/1"
 
   path "/api/v1/books/{id}" do
     parameter name: :id, in: :path, type: :integer
@@ -225,6 +226,75 @@ RSpec.describe "Api::V1::Books", type: :request do
           expect(JSON.parse(response.body)).to eq("errors" => [ "Not found" ])
         end
       end
+    end
+
+    delete "Remove a book" do
+      tags "Books"
+      security [ { bearer_auth: [] } ]
+      produces "application/json"
+
+      response "204", "soft-deletes the book" do
+        let(:user)    { create(:user, role: :librarian) }
+        let(:session) { Session.create!(user: user) }
+        let(:Authorization) { "Bearer #{session.token}" }
+
+        let(:book) { create(:book) }
+        let(:id)   { book.id }
+
+        run_test! do
+          expect(book.reload.discarded_at).to be_present
+        end
+      end
+
+      response "403", "forbids members from removing books" do
+        let(:user)    { create(:user, role: :member) }
+        let(:session) { Session.create!(user: user) }
+        let(:Authorization) { "Bearer #{session.token}" }
+
+        let(:book) { create(:book) }
+        let(:id)   { book.id }
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)).to eq("errors" => [ "Not authorized" ])
+          expect(book.reload.discarded_at).to be_nil
+        end
+      end
+
+      response "404", "returns not found for a discarded book" do
+        let(:user)    { create(:user, role: :librarian) }
+        let(:session) { Session.create!(user: user) }
+        let(:Authorization) { "Bearer #{session.token}" }
+
+        let(:book) { create(:book, discarded_at: Time.current) }
+        let(:id)   { book.id }
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)).to eq("errors" => [ "Not found" ])
+        end
+      end
+    end
+  end
+
+  describe "after DELETE /api/v1/books/:id" do
+    it "hides the book from index and show" do
+      # Given
+      librarian = create(:user, role: :librarian)
+      session   = Session.create!(user: librarian)
+      headers   = { "Authorization" => "Bearer #{session.token}" }
+      book      = create(:book)
+
+      # When
+      delete "/api/v1/books/#{book.id}", headers: headers
+
+      # Then
+      expect(response).to have_http_status(:no_content)
+
+      get "/api/v1/books", headers: headers
+      ids = JSON.parse(response.body).map { |b| b["id"] }
+      expect(ids).not_to include(book.id)
+
+      get "/api/v1/books/#{book.id}", headers: headers
+      expect(response).to have_http_status(:not_found)
     end
   end
 
