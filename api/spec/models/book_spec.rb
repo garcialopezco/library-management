@@ -13,5 +13,22 @@ RSpec.describe Book, type: :model do
 
       it { is_expected.to validate_uniqueness_of(:isbn) }
     end
+
+    context "isbn format" do
+      subject { build(:book) }
+
+      it { is_expected.to allow_value("0123456789").for(:isbn) }
+      it { is_expected.to allow_value("012345678X").for(:isbn) }
+      it { is_expected.to allow_value("9780306406157").for(:isbn) }
+
+      it { is_expected.not_to allow_value("12345").for(:isbn) }
+      it { is_expected.not_to allow_value("12345678901").for(:isbn) }
+      it { is_expected.not_to allow_value("12345678901234").for(:isbn) }
+      it { is_expected.not_to allow_value("978-0-306-40615-7").for(:isbn) }
+      it { is_expected.not_to allow_value("12345678!@").for(:isbn) }
+      it { is_expected.not_to allow_value("abcdefghij").for(:isbn) }
+      it { is_expected.not_to allow_value("123A456789").for(:isbn) }
+      it { is_expected.not_to allow_value("012345678x").for(:isbn) }
+    end
   end
 end
