@@ -10,9 +10,22 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_04_21_054612) do
+ActiveRecord::Schema[8.1].define(version: 2026_04_21_144131) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
+
+  create_table "books", force: :cascade do |t|
+    t.string "author", null: false
+    t.integer "available_copies", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.string "genre", null: false
+    t.string "isbn", null: false
+    t.string "title", null: false
+    t.integer "total_copies", null: false
+    t.datetime "updated_at", null: false
+    t.index ["genre"], name: "index_books_on_genre"
+    t.index ["isbn"], name: "index_books_on_isbn", unique: true
+  end
 
   create_table "sessions", force: :cascade do |t|
     t.datetime "created_at", null: false
