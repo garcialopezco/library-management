@@ -18,6 +18,13 @@ module Api
         render json: BookSerializer.new(book).as_json, status: :created
       end
 
+      def update
+        book = policy_scope(Book).find(params[:id])
+        authorize book
+        book.update!(book_params)
+        render json: BookSerializer.new(book).as_json
+      end
+
       private
 
       def filter_params

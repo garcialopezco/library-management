@@ -120,8 +120,9 @@ RSpec.describe "Api::V1::Books", type: :request do
     end
   end
 
-  it_behaves_like "requires_authentication", :get,  "/api/v1/books"
-  it_behaves_like "requires_authentication", :post, "/api/v1/books"
+  it_behaves_like "requires_authentication", :get,   "/api/v1/books"
+  it_behaves_like "requires_authentication", :post,  "/api/v1/books"
+  it_behaves_like "requires_authentication", :patch, "/api/v1/books/1"
 
   path "/api/v1/books/{id}" do
     parameter name: :id, in: :path, type: :integer
@@ -153,6 +154,72 @@ RSpec.describe "Api::V1::Books", type: :request do
         let(:Authorization) { "Bearer #{session.token}" }
 
         let(:id) { 0 }
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)).to eq("errors" => [ "Not found" ])
+        end
+      end
+    end
+
+    patch "Update a book" do
+      tags "Books"
+      security [ { bearer_auth: [] } ]
+      consumes "application/json"
+      produces "application/json"
+
+      parameter name: :payload, in: :body, schema: {
+        type: :object,
+        properties: {
+          book: {
+            type: :object,
+            properties: {
+              title:        { type: :string },
+              author:       { type: :string },
+              genre:        { type: :string },
+              isbn:         { type: :string },
+              total_copies: { type: :integer }
+            }
+          }
+        },
+        required: %w[book]
+      }
+
+      response "200", "updates the book" do
+        let(:user)    { create(:user, role: :librarian) }
+        let(:session) { Session.create!(user: user) }
+        let(:Authorization) { "Bearer #{session.token}" }
+
+        let(:book)    { create(:book, title: "Old Title") }
+        let(:id)      { book.id }
+        let(:payload) { { book: { title: "New Title" } } }
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)["title"]).to eq("New Title")
+        end
+      end
+
+      response "403", "forbids members from updating" do
+        let(:user)    { create(:user, role: :member) }
+        let(:session) { Session.create!(user: user) }
+        let(:Authorization) { "Bearer #{session.token}" }
+
+        let(:book)    { create(:book) }
+        let(:id)      { book.id }
+        let(:payload) { { book: { title: "Hijacked" } } }
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)).to eq("errors" => [ "Not authorized" ])
+        end
+      end
+
+      response "404", "returns not found for a discarded book" do
+        let(:user)    { create(:user, role: :librarian) }
+        let(:session) { Session.create!(user: user) }
+        let(:Authorization) { "Bearer #{session.token}" }
+
+        let(:book)    { create(:book, discarded_at: Time.current) }
+        let(:id)      { book.id }
+        let(:payload) { { book: { title: "Doesn't matter" } } }
 
         run_test! do |response|
           expect(JSON.parse(response.body)).to eq("errors" => [ "Not found" ])
