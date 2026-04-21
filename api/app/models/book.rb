@@ -1,4 +1,6 @@
 class Book < ApplicationRecord
+  include SoftDeletable
+
   ISBN_FORMAT = /\A\d{9}[\dX]\z|\A\d{13}\z/
 
   before_validation :initialize_available_copies, on: :create

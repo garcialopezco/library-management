@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_04_21_174250) do
+ActiveRecord::Schema[8.1].define(version: 2026_04_21_180146) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -18,11 +18,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_04_21_174250) do
     t.string "author", null: false
     t.integer "available_copies", default: 0, null: false
     t.datetime "created_at", null: false
+    t.datetime "discarded_at"
     t.string "genre", null: false
     t.string "isbn", null: false
     t.string "title", null: false
     t.integer "total_copies", null: false
     t.datetime "updated_at", null: false
+    t.index ["discarded_at"], name: "index_books_on_discarded_at"
     t.index ["genre"], name: "index_books_on_genre"
     t.index ["isbn"], name: "index_books_on_isbn", unique: true
     t.check_constraint "available_copies <= total_copies", name: "books_available_copies_within_total"
