@@ -332,4 +332,48 @@ RSpec.describe "Api::V1::Books", type: :request do
       expect(ids).to contain_exactly(match.id)
     end
   end
+
+  describe "POST /api/v1/books strong params" do
+    it "ignores available_copies sent in the payload" do
+      # Given
+      librarian = create(:user, role: :librarian)
+      session   = Session.create!(user: librarian)
+
+      # When: payload tries to set available_copies directly
+      post "/api/v1/books",
+           params: { book: {
+             title: "X", author: "Y", genre: "Fiction",
+             isbn: "9781234567890", total_copies: 3, available_copies: 99
+           } },
+           headers: { "Authorization" => "Bearer #{session.token}" },
+           as: :json
+
+      # Then: the server-side derivation wins
+      expect(response).to have_http_status(:created)
+      body = JSON.parse(response.body)
+      expect(body["total_copies"]).to     eq(3)
+      expect(body["available_copies"]).to eq(3)
+    end
+  end
+
+  describe "PATCH /api/v1/books/:id updating total_copies" do
+    it "shifts available_copies by the same delta" do
+      # Given
+      librarian = create(:user, role: :librarian)
+      session   = Session.create!(user: librarian)
+      book      = create(:book, total_copies: 2) # available_copies = 2 from create callback
+
+      # When
+      patch "/api/v1/books/#{book.id}",
+            params: { book: { total_copies: 5 } },
+            headers: { "Authorization" => "Bearer #{session.token}" },
+            as: :json
+
+      # Then
+      expect(response).to have_http_status(:ok)
+      body = JSON.parse(response.body)
+      expect(body["total_copies"]).to     eq(5)
+      expect(body["available_copies"]).to eq(5)
+    end
+  end
 end

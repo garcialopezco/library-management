@@ -68,4 +68,23 @@ RSpec.describe "Api::V1::Sessions", type: :request do
 
     it_behaves_like "requires_authentication", :delete, "/api/v1/session"
   end
+
+  describe "token revocation flow" do
+    it "rejects a token after the session that issued it was destroyed" do
+      # Given: user logs in and gets a token
+      user = create(:user, password: "password123")
+      post "/api/v1/sessions",
+           params: { email_address: user.email_address, password: "password123" },
+           as: :json
+      token = JSON.parse(response.body)["token"]
+
+      # When: user logs out with that token
+      delete "/api/v1/session", headers: { "Authorization" => "Bearer #{token}" }
+      expect(response).to have_http_status(:no_content)
+
+      # Then: reusing the same token on a protected endpoint returns 401
+      delete "/api/v1/session", headers: { "Authorization" => "Bearer #{token}" }
+      expect(response).to have_http_status(:unauthorized)
+    end
+  end
 end
