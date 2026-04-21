@@ -8,6 +8,12 @@ RSpec.describe Book, type: :model do
     it { is_expected.to validate_presence_of(:isbn) }
     it { is_expected.to validate_presence_of(:total_copies) }
 
+    it {
+      is_expected.to validate_numericality_of(:total_copies)
+        .only_integer
+        .is_greater_than_or_equal_to(1)
+    }
+
     context "isbn uniqueness" do
       subject { build(:book, isbn: "012345678X") }
 
