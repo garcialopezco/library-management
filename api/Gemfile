@@ -51,9 +51,7 @@ group :development, :test do
 
   # Write request specs in rswag DSL to generate OpenAPI
   gem "rswag-specs"
-end
 
-group :development do
   gem "bullet"
 end
 
