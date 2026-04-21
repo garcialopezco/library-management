@@ -6,10 +6,19 @@ class Book < ApplicationRecord
   validates :title, :author, :genre, :isbn, :total_copies, presence: true
   validates :isbn, uniqueness: true, format: { with: ISBN_FORMAT }
   validates :total_copies, numericality: { only_integer: true, greater_than_or_equal_to: 1 }
+  validates :available_copies, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
+  validate :available_copies_within_total_copies
 
   private
 
   def initialize_available_copies
     self.available_copies = total_copies
+  end
+
+  def available_copies_within_total_copies
+    return if available_copies.nil? || total_copies.nil?
+    return if available_copies <= total_copies
+
+    errors.add(:available_copies, "cannot exceed total_copies")
   end
 end

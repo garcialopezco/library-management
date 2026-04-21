@@ -28,6 +28,30 @@ RSpec.describe Book, type: :model do
         # Then
         expect(book.available_copies).to eq(3)
       end
+
+      it "rejects a negative value" do
+        # Given
+        book = create(:book, total_copies: 2)
+
+        # When
+        book.available_copies = -1
+
+        # Then
+        expect(book).not_to be_valid
+        expect(book.errors[:available_copies]).to be_present
+      end
+
+      it "rejects a value greater than total_copies" do
+        # Given
+        book = create(:book, total_copies: 2)
+
+        # When
+        book.available_copies = 3
+
+        # Then
+        expect(book).not_to be_valid
+        expect(book.errors[:available_copies]).to be_present
+      end
     end
 
     context "isbn format" do
