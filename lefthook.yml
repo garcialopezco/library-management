@@ -1,0 +1,15 @@
+pre-commit:
+  parallel: true
+  commands:
+    web-lint:
+      root: "web/"
+      glob: "web/**/*.{ts,tsx}"
+      run: npm run lint
+    web-typecheck:
+      root: "web/"
+      glob: "web/**/*.{ts,tsx}"
+      run: npx tsc --build --noEmit
+    web-format:
+      root: "web/"
+      glob: "web/**/*.{ts,tsx,css,json,md}"
+      run: npx prettier --check {staged_files}

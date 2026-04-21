@@ -1,0 +1,31 @@
+@import "tailwindcss";
+@import "@fontsource/newsreader/400.css";
+@import "@fontsource/newsreader/600.css";
+@import "@fontsource/public-sans/400.css";
+@import "@fontsource/public-sans/500.css";
+@import "@fontsource/public-sans/600.css";
+
+@theme {
+  --color-primary: #002d20;
+  --color-secondary: #a83900;
+  --color-error: #ba1a1a;
+
+  --color-surface: #fbf9f4;
+  --color-surface-container-low: #f5f3ee;
+  --color-surface-container-high: #eae8e3;
+  --color-surface-container-highest: #e4e2dd;
+
+  --color-on-surface: #1b1c19;
+
+  --font-sans: "Public Sans", system-ui, sans-serif;
+  --font-display: "Newsreader", Georgia, serif;
+
+  --radius-md: 0.5rem;
+}
+
+body {
+  background-color: var(--color-surface);
+  color: var(--color-on-surface);
+  font-family: var(--font-sans);
+  font-size: 16px;
+}
