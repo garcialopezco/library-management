@@ -16,7 +16,7 @@ pre-commit:
     api-lint:
       root: "api/"
       glob: "api/**/*.rb"
-      run: bundle exec rubocop {staged_files}
+      run: bundle exec rubocop --force-exclusion {staged_files}
     api-specs:
       root: "api/"
       glob: "api/**/*.rb"
