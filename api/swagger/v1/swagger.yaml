@@ -5,6 +5,144 @@ info:
   version: v1
   description: REST API for the Library Management System. See docs/FUNCTIONAL_REQUIREMENTS.md.
 paths:
+  "/api/v1/books":
+    get:
+      summary: List books
+      tags:
+      - Books
+      security:
+      - bearer_auth: []
+      parameters:
+      - name: title
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: author
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: genre
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: returns the catalog without discarded books
+    post:
+      summary: Create a book
+      tags:
+      - Books
+      security:
+      - bearer_auth: []
+      parameters: []
+      responses:
+        '201':
+          description: creates the book and returns it
+        '403':
+          description: forbids members from creating books
+        '422':
+          description: rejects an invalid payload
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                book:
+                  type: object
+                  properties:
+                    title:
+                      type: string
+                      example: The Pragmatic Programmer
+                    author:
+                      type: string
+                      example: Andy Hunt
+                    genre:
+                      type: string
+                      example: Non-fiction
+                    isbn:
+                      type: string
+                      example: '9780135957059'
+                    total_copies:
+                      type: integer
+                      example: 3
+                  required:
+                  - title
+                  - author
+                  - genre
+                  - isbn
+                  - total_copies
+              required:
+              - book
+  "/api/v1/books/{id}":
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+    get:
+      summary: Show a book
+      tags:
+      - Books
+      security:
+      - bearer_auth: []
+      responses:
+        '200':
+          description: returns the book
+        '404':
+          description: returns not found for an unknown id
+    patch:
+      summary: Update a book
+      tags:
+      - Books
+      security:
+      - bearer_auth: []
+      parameters: []
+      responses:
+        '200':
+          description: updates the book
+        '403':
+          description: forbids members from updating
+        '404':
+          description: returns not found for a discarded book
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                book:
+                  type: object
+                  properties:
+                    title:
+                      type: string
+                    author:
+                      type: string
+                    genre:
+                      type: string
+                    isbn:
+                      type: string
+                    total_copies:
+                      type: integer
+              required:
+              - book
+    delete:
+      summary: Remove a book
+      tags:
+      - Books
+      security:
+      - bearer_auth: []
+      responses:
+        '204':
+          description: soft-deletes the book
+        '403':
+          description: forbids members from removing books
+        '404':
+          description: returns not found for a discarded book
   "/api/v1/sessions":
     post:
       summary: Log in
