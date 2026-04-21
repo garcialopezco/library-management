@@ -1,0 +1,51 @@
+require "swagger_helper"
+
+RSpec.describe "Api::V1::Sessions", type: :request do
+  path "/api/v1/sessions" do
+    post "Log in" do
+      tags "Authentication"
+      consumes "application/json"
+      produces "application/json"
+
+      parameter name: :payload, in: :body, schema: {
+        type: :object,
+        properties: {
+          email_address: { type: :string, example: "member@example.com" },
+          password: { type: :string, example: "password123" }
+        },
+        required: %w[email_address password]
+      }
+
+      response "201", "returns a bearer token and the user" do
+        let!(:user) { create(:user, password: "password123") }
+        let(:payload) { { email_address: user.email_address, password: "password123" } }
+
+        run_test! do |response|
+          body = JSON.parse(response.body)
+
+          expect(body["token"]).to be_a(String)
+          expect(body["token"].length).to eq(24)
+          expect(body.dig("user", "id")).to eq(user.id)
+          expect(body.dig("user", "email_address")).to eq(user.email_address)
+        end
+      end
+
+      response "401", "returns a generic error on wrong password" do
+        let!(:user) { create(:user, password: "password123") }
+        let(:payload) { { email_address: user.email_address, password: "wrong-password" } }
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)).to eq("errors" => [ "Invalid email or password" ])
+        end
+      end
+
+      response "401", "returns the same generic error on unknown email" do
+        let(:payload) { { email_address: "nobody@example.com", password: "password123" } }
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)).to eq("errors" => [ "Invalid email or password" ])
+        end
+      end
+    end
+  end
+end
