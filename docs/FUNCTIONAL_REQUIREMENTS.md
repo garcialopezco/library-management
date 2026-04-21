@@ -39,36 +39,36 @@ Requirements are grouped into seven capabilities:
 ### FR-AUTH-01: Public member signup
 - **Priority**: MUST
 - **Source**: "Users should be able to register, log in, and log out." Plus the user story: the two librarians are known members of the community, not a self-assignable role from public signup.
-- **Description**: A guest can create a **member** account by providing email and password. Public signup cannot create librarians.
+- **Description**: A guest creates a **member** account via `POST /api/v1/users` with `email_address` and `password` in the JSON payload. Public signup cannot create librarians.
 - **Acceptance criteria**:
-  - Email is unique across the system (rejected with 422 if it already exists).
-  - Password meets the minimum length (≥ 8 characters).
+  - `email_address` is unique across the system (rejected with 422 if it already exists). The column name is `email_address` following the Rails 8 authentication generator convention.
+  - `password` meets the minimum length (≥ 8 characters).
   - The resulting role is always `member`. If the client sends `role` in the payload, it is ignored (external input is never trusted for roles).
   - Successful response: `201 Created` with a session token and user data (without password).
   - Password is never returned or logged.
-- **Note**: Librarian accounts are provisioned exclusively through `db:seed`. Creating a librarian from another librarian (e.g. `POST /librarians`) is explicitly out of MVP scope and documented in section 13.
+- **Note**: Librarian accounts are provisioned exclusively through `db:seed`. Creating a librarian from another librarian (e.g. `POST /api/v1/librarians`) is explicitly out of MVP scope and documented in section 13.
 
 ### FR-AUTH-02: Log in
 - **Priority**: MUST
 - **Source**: "Users should be able to register, log in, and log out."
-- **Description**: A guest with valid credentials receives a token that authenticates them on protected endpoints.
+- **Description**: A guest posts `email_address` and `password` to `POST /api/v1/sessions` and receives a bearer token that authenticates them on protected endpoints.
 - **Acceptance criteria**:
-  - Correct email and password return `200 OK` with a token and user data.
+  - Correct `email_address` and `password` return `201 Created` with a token and user data.
   - Invalid credentials return `401 Unauthorized` with a generic message (does not leak whether the email exists).
   - The token is used in the `Authorization: Bearer <token>` header on subsequent requests.
 
 ### FR-AUTH-03: Log out
 - **Priority**: MUST
 - **Source**: "Users should be able to register, log in, and log out."
-- **Description**: An authenticated user can invalidate their active token.
+- **Description**: An authenticated user invalidates their active token via `DELETE /api/v1/session`, which destroys the server-side `Session` record backing the bearer token.
 - **Acceptance criteria**:
-  - Logout returns `204 No Content`.
+  - `DELETE /api/v1/session` returns `204 No Content`.
   - After logout, the same token returns `401` on protected endpoints.
 
 ### FR-AUTH-04: Endpoint protection
 - **Priority**: MUST
 - **Source**: Implied by "Authentication and Authorization".
-- **Description**: Every endpoint outside of `signup` and `login` requires authentication.
+- **Description**: Every endpoint except `POST /api/v1/users` (signup) and `POST /api/v1/sessions` (login) requires authentication.
 - **Acceptance criteria**:
   - Request without a token or with an invalid token returns `401 Unauthorized`.
   - Request with a token for a non-existent user (e.g. user was deleted) returns `401`.
@@ -271,7 +271,7 @@ Requirements are grouped into seven capabilities:
 - **Priority**: MUST
 - **Source**: "Develop a RESTful API that allows CRUD operations for books and borrowings."
 - **Minimum endpoints**:
-  - Auth: `POST /signup`, `POST /login`, `DELETE /logout`
+  - Auth: `POST /users` (signup), `POST /sessions` (login), `DELETE /session` (logout)
   - Books: `GET /books`, `POST /books`, `GET /books/:id`, `PATCH /books/:id`, `DELETE /books/:id`
   - Borrowings: `GET /borrowings`, `POST /borrowings`, `GET /borrowings/:id`, `PATCH /borrowings/:id/return`
   - Dashboard: `GET /dashboard`
