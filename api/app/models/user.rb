@@ -3,5 +3,5 @@ class User < ApplicationRecord
 
   enum :role, { member: 0, librarian: 1 }, default: :member, prefix: true
 
-  validates :email_address, presence: true
+  validates :email_address, presence: true, format: { with: URI::MailTo::EMAIL_REGEXP }
 end
