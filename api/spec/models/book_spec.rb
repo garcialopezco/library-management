@@ -20,6 +20,16 @@ RSpec.describe Book, type: :model do
       it { is_expected.to validate_uniqueness_of(:isbn) }
     end
 
+    describe "available_copies" do
+      it "defaults to total_copies on create" do
+        # Given / When
+        book = create(:book, total_copies: 3)
+
+        # Then
+        expect(book.available_copies).to eq(3)
+      end
+    end
+
     context "isbn format" do
       subject { build(:book) }
 
