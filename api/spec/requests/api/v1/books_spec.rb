@@ -36,9 +36,92 @@ RSpec.describe "Api::V1::Books", type: :request do
         end
       end
     end
+
+    post "Create a book" do
+      tags "Books"
+      security [ { bearer_auth: [] } ]
+      consumes "application/json"
+      produces "application/json"
+
+      parameter name: :payload, in: :body, schema: {
+        type: :object,
+        properties: {
+          book: {
+            type: :object,
+            properties: {
+              title:        { type: :string,  example: "The Pragmatic Programmer" },
+              author:       { type: :string,  example: "Andy Hunt" },
+              genre:        { type: :string,  example: "Non-fiction" },
+              isbn:         { type: :string,  example: "9780135957059" },
+              total_copies: { type: :integer, example: 3 }
+            },
+            required: %w[title author genre isbn total_copies]
+          }
+        },
+        required: %w[book]
+      }
+
+      response "201", "creates the book and returns it" do
+        let(:user)    { create(:user, role: :librarian) }
+        let(:session) { Session.create!(user: user) }
+        let(:Authorization) { "Bearer #{session.token}" }
+
+        let(:payload) do
+          { book: {
+            title: "The Pragmatic Programmer",
+            author: "Andy Hunt",
+            genre: "Non-fiction",
+            isbn: "9780135957059",
+            total_copies: 3
+          } }
+        end
+
+        run_test! do |response|
+          body = JSON.parse(response.body)
+
+          expect(body["id"]).to be_present
+          expect(body["title"]).to eq("The Pragmatic Programmer")
+          expect(body["available_copies"]).to eq(3)
+          expect(body.keys).not_to include("discarded_at")
+        end
+      end
+
+      response "403", "forbids members from creating books" do
+        let(:user)    { create(:user, role: :member) }
+        let(:session) { Session.create!(user: user) }
+        let(:Authorization) { "Bearer #{session.token}" }
+
+        let(:payload) do
+          { book: {
+            title: "X", author: "Y", genre: "Fiction",
+            isbn: "9780000000001", total_copies: 1
+          } }
+        end
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)).to eq("errors" => [ "Not authorized" ])
+        end
+      end
+
+      response "422", "rejects an invalid payload" do
+        let(:user)    { create(:user, role: :librarian) }
+        let(:session) { Session.create!(user: user) }
+        let(:Authorization) { "Bearer #{session.token}" }
+
+        let(:payload) { { book: { title: "", author: "", genre: "", isbn: "bad", total_copies: 0 } } }
+
+        run_test! do |response|
+          body = JSON.parse(response.body)
+
+          expect(body["errors"]).to be_an(Array)
+          expect(body["errors"]).not_to be_empty
+        end
+      end
+    end
   end
 
-  it_behaves_like "requires_authentication", :get, "/api/v1/books"
+  it_behaves_like "requires_authentication", :get,  "/api/v1/books"
+  it_behaves_like "requires_authentication", :post, "/api/v1/books"
 
   path "/api/v1/books/{id}" do
     parameter name: :id, in: :path, type: :integer

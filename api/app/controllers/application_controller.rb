@@ -4,6 +4,7 @@ class ApplicationController < ActionController::API
 
   rescue_from ActiveRecord::RecordInvalid,  with: :render_record_invalid
   rescue_from ActiveRecord::RecordNotFound, with: :render_not_found
+  rescue_from Pundit::NotAuthorizedError,   with: :render_not_authorized
 
   private
 
@@ -18,5 +19,9 @@ class ApplicationController < ActionController::API
 
   def render_not_found
     render json: { errors: [ "Not found" ] }, status: :not_found
+  end
+
+  def render_not_authorized
+    render json: { errors: [ "Not authorized" ] }, status: :forbidden
   end
 end

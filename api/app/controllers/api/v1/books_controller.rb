@@ -11,10 +11,21 @@ module Api
         render json: BookSerializer.new(book).as_json
       end
 
+      def create
+        book = Book.new(book_params)
+        authorize book
+        book.save!
+        render json: BookSerializer.new(book).as_json, status: :created
+      end
+
       private
 
       def filter_params
         params.permit(:title, :author, :genre).to_h.symbolize_keys
+      end
+
+      def book_params
+        params.require(:book).permit(:title, :author, :genre, :isbn, :total_copies)
       end
     end
   end
