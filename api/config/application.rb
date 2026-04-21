@@ -40,5 +40,9 @@ module Api
     # Middleware like session, flash, cookies can be added back manually.
     # Skip views, helpers and assets when generating a new resource.
     config.api_only = true
+
+    # Collapse the `queries` directory so Books::SearchQuery maps to
+    # app/models/queries/books/search_query.rb (per CLAUDE.md model layer).
+    Rails.autoloaders.main.collapse("#{Rails.root}/app/models/queries")
   end
 end
