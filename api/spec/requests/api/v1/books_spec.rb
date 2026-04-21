@@ -40,6 +40,60 @@ RSpec.describe "Api::V1::Books", type: :request do
 
   it_behaves_like "requires_authentication", :get, "/api/v1/books"
 
+  path "/api/v1/books/{id}" do
+    parameter name: :id, in: :path, type: :integer
+
+    get "Show a book" do
+      tags "Books"
+      security [ { bearer_auth: [] } ]
+      produces "application/json"
+
+      response "200", "returns the book" do
+        let(:user)    { create(:user) }
+        let(:session) { Session.create!(user: user) }
+        let(:Authorization) { "Bearer #{session.token}" }
+
+        let(:book) { create(:book) }
+        let(:id)   { book.id }
+
+        run_test! do |response|
+          body = JSON.parse(response.body)
+
+          expect(body["id"]).to eq(book.id)
+          expect(body["title"]).to eq(book.title)
+        end
+      end
+
+      response "404", "returns not found for an unknown id" do
+        let(:user)    { create(:user) }
+        let(:session) { Session.create!(user: user) }
+        let(:Authorization) { "Bearer #{session.token}" }
+
+        let(:id) { 0 }
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)).to eq("errors" => [ "Not found" ])
+        end
+      end
+    end
+  end
+
+  describe "GET /api/v1/books/:id for a discarded book" do
+    it "returns 404" do
+      # Given
+      user     = create(:user)
+      session  = Session.create!(user: user)
+      book     = create(:book, discarded_at: Time.current)
+
+      # When
+      get "/api/v1/books/#{book.id}",
+          headers: { "Authorization" => "Bearer #{session.token}" }
+
+      # Then
+      expect(response).to have_http_status(:not_found)
+    end
+  end
+
   describe "GET /api/v1/books with filters" do
     it "applies title, author, and genre filters" do
       # Given

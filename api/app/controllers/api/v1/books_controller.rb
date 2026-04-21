@@ -6,6 +6,11 @@ module Api
         render json: books.map { |book| BookSerializer.new(book).as_json }
       end
 
+      def show
+        book = policy_scope(Book).find(params[:id])
+        render json: BookSerializer.new(book).as_json
+      end
+
       private
 
       def filter_params
