@@ -6,6 +6,10 @@ class ApplicationController < ActionController::API
 
   private
 
+  def pundit_user
+    Current.user
+  end
+
   def render_record_invalid(exception)
     render json: { errors: exception.record.errors.full_messages },
            status: :unprocessable_entity

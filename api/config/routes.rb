@@ -7,6 +7,7 @@ Rails.application.routes.draw do
       resources :users, only: [ :create ]
       resources :sessions, only: [ :create ]
       resource :session, only: [ :destroy ]
+      resources :books, only: [ :index, :show, :create, :update, :destroy ]
     end
   end
 
