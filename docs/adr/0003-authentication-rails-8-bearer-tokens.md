@@ -63,3 +63,8 @@ Minimal JWT-for-Rails-API gem. Discarded because it is effectively unmaintained 
 - Rails 8.1 release notes, "Authentication" section (generator originally shipped in 8.0).
 - `docs/library_management_user_story.md`.
 - ADR-001 (API mode), ADR-002 (monorepo).
+
+## Amendments
+
+- **2026-04-21**: the `User` payload returned by `POST /api/v1/users` and `POST /api/v1/sessions` is built by `UserSerializer`, a plain Ruby object under `app/serializers/`. Rationale and alternatives in ADR-008.
+- **2026-04-21**: auth request specs (`spec/requests/api/v1/users_spec.rb` and `sessions_spec.rb`) are written in the rswag DSL so the OpenAPI contract at `/api-docs` stays in lockstep with behavior. Rationale and alternatives in ADR-009.
