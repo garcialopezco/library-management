@@ -6,6 +6,14 @@ class Borrowing < ApplicationRecord
 
   before_validation :set_timestamps, on: :create
 
+  def status
+    returned_at.nil? ? "active" : "returned"
+  end
+
+  def overdue?
+    returned_at.nil? && due_date < Date.current
+  end
+
   private
 
   def set_timestamps
