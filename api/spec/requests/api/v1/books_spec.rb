@@ -142,6 +142,17 @@ RSpec.describe "Api::V1::Books", type: :request do
           expect(body["errors"]).not_to be_empty
         end
       end
+
+      response "401", "returns an error for a missing or invalid bearer token" do
+        schema "$ref" => "#/components/schemas/ErrorEnvelope"
+
+        let(:Authorization) { "Bearer unknown-token" }
+        let(:payload)       { {} }
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)).to eq("errors" => [ "Authentication required" ])
+        end
+      end
     end
   end
 
@@ -187,6 +198,17 @@ RSpec.describe "Api::V1::Books", type: :request do
 
         run_test! do |response|
           expect(JSON.parse(response.body)).to eq("errors" => [ "Not found" ])
+        end
+      end
+
+      response "401", "returns an error for a missing or invalid bearer token" do
+        schema "$ref" => "#/components/schemas/ErrorEnvelope"
+
+        let(:Authorization) { "Bearer unknown-token" }
+        let(:id)            { 1 }
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)).to eq("errors" => [ "Authentication required" ])
         end
       end
     end
@@ -261,6 +283,18 @@ RSpec.describe "Api::V1::Books", type: :request do
           expect(JSON.parse(response.body)).to eq("errors" => [ "Not found" ])
         end
       end
+
+      response "401", "returns an error for a missing or invalid bearer token" do
+        schema "$ref" => "#/components/schemas/ErrorEnvelope"
+
+        let(:Authorization) { "Bearer unknown-token" }
+        let(:id)            { 1 }
+        let(:payload)       { {} }
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)).to eq("errors" => [ "Authentication required" ])
+        end
+      end
     end
 
     delete "Remove a book" do
@@ -309,6 +343,17 @@ RSpec.describe "Api::V1::Books", type: :request do
 
         run_test! do |response|
           expect(JSON.parse(response.body)).to eq("errors" => [ "Not found" ])
+        end
+      end
+
+      response "401", "returns an error for a missing or invalid bearer token" do
+        schema "$ref" => "#/components/schemas/ErrorEnvelope"
+
+        let(:Authorization) { "Bearer unknown-token" }
+        let(:id)            { 1 }
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)).to eq("errors" => [ "Authentication required" ])
         end
       end
     end
@@ -377,6 +422,7 @@ RSpec.describe "Api::V1::Books", type: :request do
       # Given
       user    = create(:user)
       session = Session.create!(user: user)
+      create_list(:book, 105)
 
       # When
       get "/api/v1/books",
@@ -386,6 +432,7 @@ RSpec.describe "Api::V1::Books", type: :request do
       # Then
       body = JSON.parse(response.body)
       expect(body["meta"]["per_page"]).to eq(100)
+      expect(body["data"].length).to      eq(100)
     end
 
     it "composes filters with pagination, reporting the filtered total" do
