@@ -2,8 +2,12 @@ module Api
   module V1
     class BooksController < ApplicationController
       def index
-        books = Books::SearchQuery.new(policy_scope(Book)).call(**filter_params)
-        render json: books.map { |book| BookSerializer.new(book).as_json }
+        scope = Books::SearchQuery.new(policy_scope(Book)).call(**filter_params).order(title: :asc)
+        @pagy, books = pagy(:offset, scope, limit: params[:per_page])
+        render json: {
+          data: books.map { |book| BookSerializer.new(book).as_json },
+          meta: { page: @pagy.page, per_page: @pagy.limit, total: @pagy.count }
+        }
       end
 
       def show

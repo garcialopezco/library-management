@@ -11,7 +11,7 @@ RSpec.describe "Api::V1::Books", type: :request do
       parameter name: :author, in: :query, required: false, schema: { type: :string }
       parameter name: :genre,  in: :query, required: false, schema: { type: :string }
 
-      response "200", "returns the catalog without discarded books" do
+      response "200", "returns the catalog in a data+meta envelope, excluding discarded books" do
         let(:user)    { create(:user) }
         let(:session) { Session.create!(user: user) }
         let(:Authorization) { "Bearer #{session.token}" }
@@ -22,17 +22,24 @@ RSpec.describe "Api::V1::Books", type: :request do
         run_test! do |response|
           body = JSON.parse(response.body)
 
-          expect(body).to be_an(Array)
-          ids = body.map { |b| b["id"] }
+          expect(body.keys).to contain_exactly("data", "meta")
+          expect(body["data"]).to be_an(Array)
+
+          ids = body["data"].map { |b| b["id"] }
           expect(ids).to     include(kept.id)
           expect(ids).not_to include(discarded.id)
 
-          entry = body.find { |b| b["id"] == kept.id }
+          entry = body["data"].find { |b| b["id"] == kept.id }
           expect(entry.keys).to include(
             "id", "title", "author", "genre", "isbn",
             "total_copies", "available_copies", "created_at", "updated_at"
           )
           expect(entry.keys).not_to include("discarded_at", "password_digest")
+
+          expect(body["meta"].keys).to contain_exactly("page", "per_page", "total")
+          expect(body["meta"]["page"]).to     eq(1)
+          expect(body["meta"]["per_page"]).to eq(20)
+          expect(body["meta"]["total"]).to    eq(1)
         end
       end
     end
@@ -290,7 +297,7 @@ RSpec.describe "Api::V1::Books", type: :request do
       expect(response).to have_http_status(:no_content)
 
       get "/api/v1/books", headers: headers
-      ids = JSON.parse(response.body).map { |b| b["id"] }
+      ids = JSON.parse(response.body)["data"].map { |b| b["id"] }
       expect(ids).not_to include(book.id)
 
       get "/api/v1/books/#{book.id}", headers: headers
@@ -328,7 +335,7 @@ RSpec.describe "Api::V1::Books", type: :request do
           headers: { "Authorization" => "Bearer #{session.token}" }
 
       # Then
-      ids = JSON.parse(response.body).map { |b| b["id"] }
+      ids = JSON.parse(response.body)["data"].map { |b| b["id"] }
       expect(ids).to contain_exactly(match.id)
     end
   end
