@@ -5,6 +5,7 @@
 %w[
   users
   books
+  borrowings
 ].each do |resource|
   load Rails.root.join("db/seeds/#{resource}.rb")
 end
