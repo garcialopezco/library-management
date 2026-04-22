@@ -39,12 +39,13 @@ Requirements are grouped into seven capabilities:
 ### FR-AUTH-01: Public member signup
 - **Priority**: MUST
 - **Source**: "Users should be able to register, log in, and log out." Plus the user story: the two librarians are known members of the community, not a self-assignable role from public signup.
-- **Description**: A guest creates a **member** account via `POST /api/v1/users` with `email_address` and `password` in the JSON payload. Public signup cannot create librarians.
+- **Description**: A guest creates a **member** account via `POST /api/v1/users` with `email_address`, `password`, and `name` in the JSON payload. Public signup cannot create librarians.
 - **Acceptance criteria**:
   - `email_address` is unique across the system (rejected with 422 if it already exists). The column name is `email_address` following the Rails 8 authentication generator convention.
   - `password` meets the minimum length (≥ 8 characters).
+  - `name` is required, between 2 and 100 characters (UTF-8). Whitespace-only values are rejected. Leading and trailing whitespace is trimmed on save. The name is immutable after signup in this MVP (no editing endpoint).
   - The resulting role is always `member`. If the client sends `role` in the payload, it is ignored (external input is never trusted for roles).
-  - Successful response: `201 Created` with a session token and user data (without password).
+  - Successful response: `201 Created` with a session token and user data (including `name`, without password).
   - Password is never returned or logged.
 - **Note**: Librarian accounts are provisioned exclusively through `db:seed`. Creating a librarian from another librarian (e.g. `POST /api/v1/librarians`) is explicitly out of MVP scope and documented in section 13.
 
@@ -252,7 +253,7 @@ Requirements are grouped into seven capabilities:
     - `total_books`: sum of `total_copies` across all books (alternative: number of distinct titles; decision documented).
     - `total_borrowed`: number of active borrowings.
     - `due_today`: number of borrowings with `due_date == today`.
-    - `members_with_overdue`: list of members with at least one overdue borrowing, including email and count of overdue items.
+    - `members_with_overdue`: list of members with at least one overdue borrowing, including `name`, `email_address`, and count of overdue items.
 
 ### FR-DASH-MEM-01: Member dashboard
 - **Priority**: MUST
