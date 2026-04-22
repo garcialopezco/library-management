@@ -34,9 +34,13 @@ RSpec.describe "Api::V1::Borrowings", type: :request do
 
           entry = body["data"].find { |b| b["id"] == newer_own.id }
           expect(entry.keys).to include(
-            "id", "user_id", "book_id", "borrowed_at", "due_date",
+            "id", "user", "book_id", "borrowed_at", "due_date",
             "returned_at", "overdue", "status", "book", "created_at"
           )
+
+          expect(entry.dig("user", "id")).to            eq(user.id)
+          expect(entry.dig("user", "name")).to          eq(user.name)
+          expect(entry.dig("user", "email_address")).to eq(user.email_address)
 
           expect(body["meta"]).to eq("page" => 1, "per_page" => 20, "total" => 2)
         end
@@ -58,6 +62,11 @@ RSpec.describe "Api::V1::Borrowings", type: :request do
 
           expect(ids).to include(one.id, two.id)
           expect(body["meta"]["total"]).to eq(2)
+
+          entry = body["data"].find { |b| b["id"] == one.id }
+          expect(entry.dig("user", "id")).to            eq(one.user_id)
+          expect(entry.dig("user", "name")).to          eq(one.user.name)
+          expect(entry.dig("user", "email_address")).to eq(one.user.email_address)
         end
       end
 
@@ -115,7 +124,9 @@ RSpec.describe "Api::V1::Borrowings", type: :request do
           body = JSON.parse(response.body)
 
           expect(body["id"]).to be_present
-          expect(body["user_id"]).to eq(user.id)
+          expect(body.dig("user", "id")).to            eq(user.id)
+          expect(body.dig("user", "name")).to          eq(user.name)
+          expect(body.dig("user", "email_address")).to eq(user.email_address)
           expect(body["book_id"]).to eq(book.id)
           expect(body["status"]).to   eq("active")
           expect(body["overdue"]).to  eq(false)
@@ -234,7 +245,9 @@ RSpec.describe "Api::V1::Borrowings", type: :request do
           body = JSON.parse(response.body)
 
           expect(body["id"]).to eq(borrowing.id)
-          expect(body["user_id"]).to eq(user.id)
+          expect(body.dig("user", "id")).to            eq(user.id)
+          expect(body.dig("user", "name")).to          eq(user.name)
+          expect(body.dig("user", "email_address")).to eq(user.email_address)
           expect(body["book"]["id"]).to eq(borrowing.book_id)
           expect(body["status"]).to eq("active")
         end
@@ -285,7 +298,9 @@ RSpec.describe "Api::V1::Borrowings", type: :request do
       body = JSON.parse(response.body)
       expect(response).to have_http_status(:ok)
       expect(body["id"]).to eq(borrowing.id)
-      expect(body["user_id"]).to eq(member.id)
+      expect(body.dig("user", "id")).to            eq(member.id)
+      expect(body.dig("user", "name")).to          eq(member.name)
+      expect(body.dig("user", "email_address")).to eq(member.email_address)
     end
   end
 
@@ -381,7 +396,7 @@ RSpec.describe "Api::V1::Borrowings", type: :request do
       # Then
       body = JSON.parse(response.body)
       expect(response).to have_http_status(:created)
-      expect(body["user_id"]).to eq(caller.id)
+      expect(body.dig("user", "id")).to eq(caller.id)
       expect(Borrowing.find(body["id"]).user_id).to eq(caller.id)
     end
   end

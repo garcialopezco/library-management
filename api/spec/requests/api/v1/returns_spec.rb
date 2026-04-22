@@ -16,9 +16,10 @@ RSpec.describe "Api::V1::Returns", type: :request do
         let(:session)   { Session.create!(user: librarian) }
         let(:Authorization) { "Bearer #{session.token}" }
 
-        let(:book) { create(:book, total_copies: 1) }
+        let(:member) { create(:user, role: :member) }
+        let(:book)   { create(:book, total_copies: 1) }
         let(:borrowing) do
-          Borrowings::Create.call(user: create(:user, role: :member), book: book)
+          Borrowings::Create.call(user: member, book: book)
         end
         let(:borrowing_id) { borrowing.id }
 
@@ -28,6 +29,9 @@ RSpec.describe "Api::V1::Returns", type: :request do
           expect(body["id"]).to eq(borrowing.id)
           expect(body["status"]).to eq("returned")
           expect(body["returned_at"]).to be_present
+          expect(body.dig("user", "id")).to            eq(member.id)
+          expect(body.dig("user", "name")).to          eq(member.name)
+          expect(body.dig("user", "email_address")).to eq(member.email_address)
           expect(book.reload.available_copies).to eq(1)
         end
       end

@@ -6,7 +6,11 @@ class BorrowingSerializer
   def as_json(*)
     {
       id: @borrowing.id,
-      user_id: @borrowing.user_id,
+      user: {
+        id:            @borrowing.user.id,
+        name:          @borrowing.user.name,
+        email_address: @borrowing.user.email_address
+      },
       book_id: @borrowing.book_id,
       borrowed_at: @borrowing.borrowed_at,
       due_date: @borrowing.due_date,

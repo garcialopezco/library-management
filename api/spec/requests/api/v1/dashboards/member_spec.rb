@@ -37,6 +37,12 @@ RSpec.describe "Api::V1::Dashboards::Member", type: :request do
 
           active_entry = body["active_borrowings"].find { |b| b["id"] == own_active.id }
           expect(active_entry["overdue"]).to be false
+
+          body["active_borrowings"].each do |b|
+            expect(b.dig("user", "id")).to            eq(member.id)
+            expect(b.dig("user", "name")).to          eq(member.name)
+            expect(b.dig("user", "email_address")).to eq(member.email_address)
+          end
         end
       end
 

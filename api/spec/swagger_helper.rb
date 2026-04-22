@@ -104,7 +104,15 @@ RSpec.configure do |config|
             type: :object,
             properties: {
               id:          { type: :integer, example: 17 },
-              user_id:     { type: :integer, example: 42 },
+              user: {
+                type: :object,
+                properties: {
+                  id:            { type: :integer, example: 42 },
+                  name:          { type: :string,  example: "Ada Lovelace" },
+                  email_address: { type: :string,  format: :email, example: "member@example.com" }
+                },
+                required: %w[id name email_address]
+              },
               book_id:     { type: :integer, example: 9 },
               borrowed_at: { type: :string,  format: "date-time", example: "2026-04-22T12:00:00Z" },
               due_date:    { type: :string,  format: "date-time", example: "2026-05-06T12:00:00Z" },
@@ -114,7 +122,7 @@ RSpec.configure do |config|
               book:        { "$ref" => "#/components/schemas/Book" },
               created_at:  { type: :string,  format: "date-time", example: "2026-04-22T12:00:00Z" }
             },
-            required: %w[id user_id book_id borrowed_at due_date overdue status book created_at]
+            required: %w[id user book_id borrowed_at due_date overdue status book created_at]
           },
           BorrowingList: {
             type: :object,

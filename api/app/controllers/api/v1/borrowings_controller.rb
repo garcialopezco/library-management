@@ -9,7 +9,7 @@ module Api
                         status: :unprocessable_entity
         end
 
-        scope = policy_scope(Borrowing).includes(:book).order(borrowed_at: :desc)
+        scope = policy_scope(Borrowing).includes(:book, :user).order(borrowed_at: :desc)
         scope = scope.active   if params[:status] == "active"
         scope = scope.returned if params[:status] == "returned"
         @pagy, borrowings = pagy(:offset, scope, limit: per_page_limit)
@@ -20,7 +20,7 @@ module Api
       end
 
       def show
-        borrowing = policy_scope(Borrowing).includes(:book).find(params[:id])
+        borrowing = policy_scope(Borrowing).includes(:book, :user).find(params[:id])
         render json: BorrowingSerializer.new(borrowing).as_json
       end
 
