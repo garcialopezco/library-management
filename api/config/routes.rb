@@ -11,6 +11,7 @@ Rails.application.routes.draw do
       resources :borrowings, only: [ :index, :show, :create ] do
         resources :returns, only: [ :create ]
       end
+      get "dashboard/librarian", to: "dashboards#librarian"
     end
   end
 

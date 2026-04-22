@@ -126,6 +126,29 @@ RSpec.configure do |config|
               meta: { "$ref" => "#/components/schemas/PaginationMeta" }
             },
             required: %w[data meta]
+          },
+          LibrarianDashboard: {
+            type: :object,
+            properties: {
+              total_books:    { type: :integer, example: 120 },
+              total_borrowed: { type: :integer, example: 18 },
+              due_today:      { type: :integer, example: 4 },
+              members_with_overdue: {
+                type: :array,
+                items: {
+                  type: :object,
+                  properties: {
+                    id:            { type: :integer, example: 7 },
+                    name:          { type: :string,  example: "Amelie Dubois" },
+                    email_address: { type: :string,  format: :email, example: "member03@demo.com" },
+                    overdue_count: { type: :integer, example: 2 }
+                  },
+                  required: %w[id name email_address overdue_count]
+                },
+                example: []
+              }
+            },
+            required: %w[total_books total_borrowed due_today members_with_overdue]
           }
         }
       }
