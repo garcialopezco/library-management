@@ -1,17 +1,37 @@
 import { useState } from "react";
 import { Link } from "react-router";
+import { ApiError } from "../api/client";
+import { BorrowingHistoryCard } from "../features/borrowings/BorrowingHistoryCard";
+import {
+  useMyBorrowings,
+  type MyBorrowingsTab,
+} from "../features/borrowings/useMyBorrowings";
 import { ChevronLeftIcon } from "../features/books/icons";
+import { DashboardStatus } from "../features/dashboard/DashboardStatus";
 
-type Tab = "all" | "active" | "returned";
-
-const TABS: ReadonlyArray<{ value: Tab; label: string }> = [
+const TABS: ReadonlyArray<{ value: MyBorrowingsTab; label: string }> = [
   { value: "all", label: "All" },
   { value: "active", label: "Active" },
   { value: "returned", label: "Returned" },
 ];
 
+const EMPTY_MESSAGES: Record<MyBorrowingsTab, string> = {
+  all: "You haven't borrowed anything yet. Browse the catalog to pick your first read.",
+  active: "No active loans right now. Head to the catalog to borrow a book.",
+  returned: "No returns yet. Books you bring back will show up here.",
+};
+
+function errorMessage(error: unknown): string {
+  if (error instanceof ApiError && error.status === 401) {
+    return "Your session ended. Sign in again to see your history.";
+  }
+  return "Could not load your history. Check your connection and try again.";
+}
+
 export default function MyBorrowingsPage() {
-  const [tab, setTab] = useState<Tab>("all");
+  const [tab, setTab] = useState<MyBorrowingsTab>("all");
+  const borrowingsQuery = useMyBorrowings(tab);
+  const borrowings = borrowingsQuery.data?.data ?? [];
 
   return (
     <section className="mx-auto max-w-6xl">
@@ -73,7 +93,29 @@ export default function MyBorrowingsPage() {
         id={`panel-${tab}`}
         aria-labelledby={`tab-${tab}`}
         key={tab}
-      />
+        aria-live="polite"
+        aria-busy={borrowingsQuery.isFetching}
+      >
+        {borrowingsQuery.isPending ? (
+          <DashboardStatus message="Loading your history..." />
+        ) : borrowingsQuery.isError ? (
+          <DashboardStatus
+            role="alert"
+            tone="error"
+            message={errorMessage(borrowingsQuery.error)}
+          />
+        ) : borrowings.length === 0 ? (
+          <DashboardStatus message={EMPTY_MESSAGES[tab]} />
+        ) : (
+          <ul className="grid list-none grid-cols-1 gap-6 p-0 sm:grid-cols-2 lg:grid-cols-3">
+            {borrowings.map((item) => (
+              <li key={item.id}>
+                <BorrowingHistoryCard borrowing={item} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     </section>
   );
 }
