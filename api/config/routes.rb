@@ -8,7 +8,7 @@ Rails.application.routes.draw do
       resources :sessions, only: [ :create ]
       resource :session, only: [ :destroy ]
       resources :books, only: [ :index, :show, :create, :update, :destroy ]
-      resources :borrowings, only: [ :index, :create ]
+      resources :borrowings, only: [ :index, :show, :create ]
     end
   end
 

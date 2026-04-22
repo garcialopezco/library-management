@@ -177,6 +177,84 @@ RSpec.describe "Api::V1::Borrowings", type: :request do
 
   it_behaves_like "requires_authentication", :get,  "/api/v1/borrowings"
   it_behaves_like "requires_authentication", :post, "/api/v1/borrowings"
+  it_behaves_like "requires_authentication", :get,  "/api/v1/borrowings/1"
+
+  path "/api/v1/borrowings/{id}" do
+    parameter name: :id, in: :path, type: :integer
+
+    get "Show a borrowing" do
+      tags "Borrowings"
+      security [ { bearer_auth: [] } ]
+      produces "application/json"
+
+      response "200", "returns the borrowing when the caller owns it" do
+        schema "$ref" => "#/components/schemas/Borrowing"
+
+        let(:user)      { create(:user, role: :member) }
+        let(:session)   { Session.create!(user: user) }
+        let(:Authorization) { "Bearer #{session.token}" }
+
+        let(:borrowing) { create(:borrowing, user: user) }
+        let(:id)        { borrowing.id }
+
+        run_test! do |response|
+          body = JSON.parse(response.body)
+
+          expect(body["id"]).to eq(borrowing.id)
+          expect(body["user_id"]).to eq(user.id)
+          expect(body["book"]["id"]).to eq(borrowing.book_id)
+          expect(body["status"]).to eq("active")
+        end
+      end
+
+      response "404", "returns not found when a member asks for someone else's borrowing" do
+        schema "$ref" => "#/components/schemas/ErrorEnvelope"
+
+        let(:user)         { create(:user, role: :member) }
+        let(:other_member) { create(:user, role: :member) }
+        let(:session)      { Session.create!(user: user) }
+        let(:Authorization) { "Bearer #{session.token}" }
+
+        let(:borrowing) { create(:borrowing, user: other_member) }
+        let(:id)        { borrowing.id }
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)).to eq("errors" => [ "Not found" ])
+        end
+      end
+
+      response "401", "returns an error for a missing or invalid bearer token" do
+        schema "$ref" => "#/components/schemas/ErrorEnvelope"
+
+        let(:Authorization) { "Bearer unknown-token" }
+        let(:id)            { 1 }
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)).to eq("errors" => [ "Authentication required" ])
+        end
+      end
+    end
+  end
+
+  describe "librarian can show any member's borrowing" do
+    it "returns 200 and the full borrowing payload" do
+      # Given
+      member    = create(:user, role: :member)
+      librarian = create(:user, role: :librarian)
+      session   = Session.create!(user: librarian)
+      borrowing = create(:borrowing, user: member)
+
+      # When
+      get "/api/v1/borrowings/#{borrowing.id}",
+          headers: { "Authorization" => "Bearer #{session.token}" }
+
+      # Then
+      body = JSON.parse(response.body)
+      expect(response).to have_http_status(:ok)
+      expect(body["id"]).to eq(borrowing.id)
+      expect(body["user_id"]).to eq(member.id)
+    end
+  end
 
   describe "status filter on index" do
     let(:user)    { create(:user, role: :member) }

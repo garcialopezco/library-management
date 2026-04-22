@@ -19,6 +19,11 @@ module Api
         }
       end
 
+      def show
+        borrowing = policy_scope(Borrowing).includes(:book).find(params[:id])
+        render json: BorrowingSerializer.new(borrowing).as_json
+      end
+
       def create
         book      = Book.kept.find(params[:book_id])
         borrowing = Borrowing.new(user: Current.user, book: book)
