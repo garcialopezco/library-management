@@ -9,6 +9,8 @@ RSpec.describe "Api::V1::Borrowings", type: :request do
 
       parameter name: :status, in: :query, required: false,
                 schema: { type: :string, enum: %w[active returned] }
+      parameter name: :book_id, in: :query, required: false,
+                schema: { type: :integer }
 
       response "200", "returns the member's own borrowings in a data+meta envelope, newest first" do
         schema "$ref" => "#/components/schemas/BorrowingList"
@@ -334,6 +336,85 @@ RSpec.describe "Api::V1::Borrowings", type: :request do
       expect(ids).to     include(returned.id)
       expect(ids).not_to include(active.id)
       expect(body["meta"]["total"]).to eq(1)
+    end
+  end
+
+  describe "book_id filter on index" do
+    let(:librarian) { create(:user, role: :librarian) }
+    let(:session)   { Session.create!(user: librarian) }
+    let(:headers)   { { "Authorization" => "Bearer #{session.token}" } }
+
+    let(:book_a) { create(:book) }
+    let(:book_b) { create(:book) }
+
+    let!(:on_book_a_active)   { create(:borrowing, book: book_a) }
+    let!(:on_book_a_returned) { create(:borrowing, book: book_a, returned_at: 1.day.ago) }
+    let!(:on_book_b)          { create(:borrowing, book: book_b) }
+
+    it "returns only borrowings for the given book_id" do
+      # When
+      get "/api/v1/borrowings", params: { book_id: book_a.id }, headers: headers
+
+      # Then
+      body = JSON.parse(response.body)
+      ids  = body["data"].map { |b| b["id"] }
+      expect(ids).to     include(on_book_a_active.id, on_book_a_returned.id)
+      expect(ids).not_to include(on_book_b.id)
+    end
+
+    it "composes book_id with status=active" do
+      # When
+      get "/api/v1/borrowings",
+          params: { book_id: book_a.id, status: "active" },
+          headers: headers
+
+      # Then
+      body = JSON.parse(response.body)
+      ids  = body["data"].map { |b| b["id"] }
+      expect(ids).to     include(on_book_a_active.id)
+      expect(ids).not_to include(on_book_a_returned.id, on_book_b.id)
+    end
+
+    it "returns an empty data array for an unknown book_id" do
+      # When
+      get "/api/v1/borrowings", params: { book_id: 99_999_999 }, headers: headers
+
+      # Then
+      expect(response).to have_http_status(:ok)
+      body = JSON.parse(response.body)
+      expect(body["data"]).to eq([])
+      expect(body["meta"]["total"]).to eq(0)
+    end
+
+    it "returns an empty data array for a non-integer book_id" do
+      # When
+      get "/api/v1/borrowings", params: { book_id: "abc" }, headers: headers
+
+      # Then
+      expect(response).to have_http_status(:ok)
+      body = JSON.parse(response.body)
+      expect(body["data"]).to eq([])
+      expect(body["meta"]["total"]).to eq(0)
+    end
+
+    it "keeps member scoping when filtering by book_id" do
+      # Given
+      member       = create(:user, role: :member)
+      other_member = create(:user, role: :member)
+      member_session = Session.create!(user: member)
+      member_headers = { "Authorization" => "Bearer #{member_session.token}" }
+
+      own     = create(:borrowing, user: member,       book: book_a)
+      others  = create(:borrowing, user: other_member, book: book_a)
+
+      # When
+      get "/api/v1/borrowings", params: { book_id: book_a.id }, headers: member_headers
+
+      # Then
+      body = JSON.parse(response.body)
+      ids  = body["data"].map { |b| b["id"] }
+      expect(ids).to     include(own.id)
+      expect(ids).not_to include(others.id)
     end
   end
 

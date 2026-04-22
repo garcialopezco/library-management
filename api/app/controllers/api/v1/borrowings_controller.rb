@@ -12,6 +12,7 @@ module Api
         scope = policy_scope(Borrowing).includes(:book, :user).order(borrowed_at: :desc)
         scope = scope.active   if params[:status] == "active"
         scope = scope.returned if params[:status] == "returned"
+        scope = scope.where(book_id: params[:book_id]) if params[:book_id].present?
         @pagy, borrowings = pagy(:offset, scope, limit: per_page_limit)
         render json: {
           data: borrowings.map { |b| BorrowingSerializer.new(b).as_json },
