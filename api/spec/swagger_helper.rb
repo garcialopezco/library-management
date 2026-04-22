@@ -99,6 +99,33 @@ RSpec.configure do |config|
               meta: { "$ref" => "#/components/schemas/PaginationMeta" }
             },
             required: %w[data meta]
+          },
+          Borrowing: {
+            type: :object,
+            properties: {
+              id:          { type: :integer, example: 17 },
+              user_id:     { type: :integer, example: 42 },
+              book_id:     { type: :integer, example: 9 },
+              borrowed_at: { type: :string,  format: "date-time", example: "2026-04-22T12:00:00Z" },
+              due_date:    { type: :string,  format: "date-time", example: "2026-05-06T12:00:00Z" },
+              returned_at: { type: :string,  format: "date-time", nullable: true, example: nil },
+              overdue:     { type: :boolean, example: false },
+              status:      { type: :string,  enum: %w[active returned], example: "active" },
+              book:        { "$ref" => "#/components/schemas/Book" },
+              created_at:  { type: :string,  format: "date-time", example: "2026-04-22T12:00:00Z" }
+            },
+            required: %w[id user_id book_id borrowed_at due_date overdue status book created_at]
+          },
+          BorrowingList: {
+            type: :object,
+            properties: {
+              data: {
+                type: :array,
+                items: { "$ref" => "#/components/schemas/Borrowing" }
+              },
+              meta: { "$ref" => "#/components/schemas/PaginationMeta" }
+            },
+            required: %w[data meta]
           }
         }
       }
