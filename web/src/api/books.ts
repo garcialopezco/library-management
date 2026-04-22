@@ -58,3 +58,8 @@ export async function listBooks(
   );
   return bookListSchema.parse(data);
 }
+
+export async function getBook(id: number, signal?: AbortSignal): Promise<Book> {
+  const data = await apiFetch<unknown>(`/api/v1/books/${id}`, { signal });
+  return bookSchema.parse(data);
+}

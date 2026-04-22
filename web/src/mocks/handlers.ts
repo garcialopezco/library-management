@@ -1,5 +1,6 @@
 import { http, HttpResponse, type HttpHandler } from "msw";
 import type { Book } from "../api/books";
+import type { Borrowing } from "../api/borrowings";
 import type { User } from "../store/authStore";
 
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:3000";
@@ -72,5 +73,49 @@ export const handlers: HttpHandler[] = [
       data: filtered,
       meta: { page: 1, per_page: 20, total: filtered.length },
     });
+  }),
+  http.get(`${API_URL}/api/v1/books/:id`, ({ params }) => {
+    const id = Number(params.id);
+    const book = testBooks.find((item) => item.id === id);
+    if (!book) {
+      return HttpResponse.json({ errors: ["Not found"] }, { status: 404 });
+    }
+    return HttpResponse.json(book);
+  }),
+  http.get(`${API_URL}/api/v1/borrowings`, () =>
+    HttpResponse.json({
+      data: [],
+      meta: { page: 1, per_page: 20, total: 0 },
+    }),
+  ),
+  http.post(`${API_URL}/api/v1/borrowings`, async ({ request }) => {
+    const payload = (await request.json()) as { book_id?: number };
+    const book = testBooks.find((item) => item.id === payload.book_id);
+    if (!book) {
+      return HttpResponse.json({ errors: ["Book not found"] }, { status: 404 });
+    }
+    if (book.available_copies === 0) {
+      return HttpResponse.json(
+        { errors: ["No copies available"] },
+        { status: 422 },
+      );
+    }
+    const borrowedAt = new Date("2026-04-21T12:00:00Z");
+    const dueDate = new Date(borrowedAt);
+    dueDate.setDate(dueDate.getDate() + 14);
+
+    const borrowing: Borrowing = {
+      id: 100 + book.id,
+      user_id: testUser.id,
+      book_id: book.id,
+      borrowed_at: borrowedAt.toISOString(),
+      due_date: dueDate.toISOString(),
+      returned_at: null,
+      overdue: false,
+      status: "active",
+      book: { ...book, available_copies: book.available_copies - 1 },
+      created_at: borrowedAt.toISOString(),
+    };
+    return HttpResponse.json(borrowing, { status: 201 });
   }),
 ];
