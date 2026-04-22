@@ -320,6 +320,50 @@ paths:
             application/json:
               schema:
                 "$ref": "#/components/schemas/ErrorEnvelope"
+  "/api/v1/borrowings/{borrowing_id}/returns":
+    parameters:
+    - name: borrowing_id
+      in: path
+      required: true
+      schema:
+        type: integer
+    post:
+      summary: Mark a borrowing as returned
+      tags:
+      - Borrowings
+      security:
+      - bearer_auth: []
+      responses:
+        '200':
+          description: marks the borrowing as returned and increments available_copies
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Borrowing"
+        '403':
+          description: returns forbidden when a member attempts to mark the return
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ErrorEnvelope"
+        '422':
+          description: returns an error when the borrowing has already been returned
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ErrorEnvelope"
+        '404':
+          description: returns not found when the borrowing does not exist
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ErrorEnvelope"
+        '401':
+          description: returns an error for a missing or invalid bearer token
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ErrorEnvelope"
   "/api/v1/sessions":
     post:
       summary: Log in
