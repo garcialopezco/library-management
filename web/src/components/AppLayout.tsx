@@ -30,6 +30,16 @@ export default function AppLayout() {
           >
             Catalog
           </NavLink>
+          {user?.role === "member" && (
+            <NavLink
+              to="/my-borrowings"
+              className={({ isActive }) =>
+                `font-sans text-sm ${isActive ? "font-semibold text-primary underline underline-offset-4" : "text-on-surface/70 hover:text-primary"}`
+              }
+            >
+              My borrowings
+            </NavLink>
+          )}
           <NavLink
             to="/dashboard"
             className={({ isActive }) =>

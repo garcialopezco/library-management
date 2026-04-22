@@ -61,6 +61,12 @@ export function MemberDashboardView({ user }: MemberDashboardViewProps) {
           >
             Active loans
           </h2>
+          <Link
+            to="/my-borrowings"
+            className="font-sans text-sm text-on-surface/70 hover:text-primary"
+          >
+            See your full history →
+          </Link>
         </header>
 
         <div aria-live="polite" aria-busy={dashboardQuery.isFetching}>

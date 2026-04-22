@@ -68,6 +68,16 @@ describe("MyBorrowingsPage", () => {
     ).toBeInTheDocument();
   });
 
+  it("exposes a nav link to My borrowings for members", async () => {
+    signInAsMember();
+    renderWithProviders(<AppRoutes />, { initialEntries: ["/my-borrowings"] });
+
+    const navLink = await screen.findByRole("link", {
+      name: /^my borrowings$/i,
+    });
+    expect(navLink).toHaveAttribute("href", "/my-borrowings");
+  });
+
   it("redirects librarians to the dashboard", async () => {
     signInAsLibrarian();
     renderWithProviders(<AppRoutes />, { initialEntries: ["/my-borrowings"] });
@@ -80,6 +90,9 @@ describe("MyBorrowingsPage", () => {
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("heading", { level: 1, name: /my borrowings/i }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: /^my borrowings$/i }),
     ).not.toBeInTheDocument();
   });
 

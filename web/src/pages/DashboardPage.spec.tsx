@@ -160,6 +160,10 @@ describe("DashboardPage", () => {
     expect(
       screen.getByRole("heading", { name: /^dune$/i }),
     ).toBeInTheDocument();
+    const historyLink = screen.getByRole("link", {
+      name: /see your full history/i,
+    });
+    expect(historyLink).toHaveAttribute("href", "/my-borrowings");
   });
 
   it("flags overdue loans with a visible badge", async () => {
