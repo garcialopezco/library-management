@@ -289,6 +289,48 @@ RSpec.describe "Api::V1::Borrowings", type: :request do
     end
   end
 
+  describe "borrowing history survives book soft-delete" do
+    let(:user)      { create(:user, role: :member) }
+    let(:session)   { Session.create!(user: user) }
+    let(:headers)   { { "Authorization" => "Bearer #{session.token}" } }
+    let(:book)      { create(:book, title: "To Be Discarded", author: "Author A") }
+    let!(:borrowing) { create(:borrowing, user: user, book: book) }
+
+    before { book.discard! }
+
+    it "still returns the embedded book on GET /api/v1/borrowings" do
+      # When
+      get "/api/v1/borrowings", headers: headers
+
+      # Then
+      body  = JSON.parse(response.body)
+      entry = body["data"].find { |b| b["id"] == borrowing.id }
+
+      expect(entry).to be_present
+      expect(entry["book"]["id"]).to     eq(book.id)
+      expect(entry["book"]["title"]).to  eq("To Be Discarded")
+      expect(entry["book"]["author"]).to eq("Author A")
+      expect(entry["status"]).to  eq("active")
+      expect(entry["overdue"]).to eq(false)
+    end
+
+    it "still returns the embedded book on GET /api/v1/borrowings/:id" do
+      # When
+      get "/api/v1/borrowings/#{borrowing.id}", headers: headers
+
+      # Then
+      body = JSON.parse(response.body)
+
+      expect(response).to have_http_status(:ok)
+      expect(body["id"]).to eq(borrowing.id)
+      expect(body["book"]["id"]).to     eq(book.id)
+      expect(body["book"]["title"]).to  eq("To Be Discarded")
+      expect(body["book"]["author"]).to eq("Author A")
+      expect(body["status"]).to  eq("active")
+      expect(body["overdue"]).to eq(false)
+    end
+  end
+
   describe "controller ignores client-supplied user_id" do
     it "stores the borrowing under the authenticated user, not the body's user_id" do
       # Given
