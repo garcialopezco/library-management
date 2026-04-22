@@ -162,6 +162,21 @@ RSpec.describe "Api::V1::Borrowings", type: :request do
         end
       end
 
+      response "404", "returns not found when the book has been soft-deleted" do
+        schema "$ref" => "#/components/schemas/ErrorEnvelope"
+
+        let(:user)    { create(:user, role: :member) }
+        let(:session) { Session.create!(user: user) }
+        let(:Authorization) { "Bearer #{session.token}" }
+
+        let(:book)    { create(:book).tap(&:discard!) }
+        let(:payload) { { book_id: book.id } }
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)).to eq("errors" => [ "Not found" ])
+        end
+      end
+
       response "401", "returns an error for a missing or invalid bearer token" do
         schema "$ref" => "#/components/schemas/ErrorEnvelope"
 
@@ -172,6 +187,24 @@ RSpec.describe "Api::V1::Borrowings", type: :request do
           expect(JSON.parse(response.body)).to eq("errors" => [ "Authentication required" ])
         end
       end
+    end
+  end
+
+  describe "POST /api/v1/borrowings with an unknown book_id" do
+    it "returns 404 Not found" do
+      # Given
+      user    = create(:user, role: :member)
+      session = Session.create!(user: user)
+
+      # When
+      post "/api/v1/borrowings",
+           params: { book_id: 99_999_999 },
+           headers: { "Authorization" => "Bearer #{session.token}" },
+           as: :json
+
+      # Then
+      expect(response).to have_http_status(:not_found)
+      expect(JSON.parse(response.body)).to eq("errors" => [ "Not found" ])
     end
   end
 

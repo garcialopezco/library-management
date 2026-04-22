@@ -265,6 +265,12 @@ paths:
             application/json:
               schema:
                 "$ref": "#/components/schemas/ErrorEnvelope"
+        '404':
+          description: returns not found when the book has been soft-deleted
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ErrorEnvelope"
         '401':
           description: returns an error for a missing or invalid bearer token
           content:
