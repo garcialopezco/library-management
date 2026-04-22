@@ -32,7 +32,7 @@ describe("router guard", () => {
     renderWithProviders(<AppRoutes />, { initialEntries: ["/books"] });
 
     expect(
-      await screen.findByRole("heading", { name: /books/i }),
+      await screen.findByRole("heading", { name: /the collection/i }),
     ).toBeInTheDocument();
   });
 });

@@ -23,7 +23,7 @@ describe("LoginForm", () => {
     await user.click(screen.getByRole("button", { name: /sign in/i }));
 
     expect(
-      await screen.findByRole("heading", { name: /books/i }),
+      await screen.findByRole("heading", { name: /the collection/i }),
     ).toBeInTheDocument();
     expect(useAuthStore.getState().token).toBe("test-token");
     expect(useAuthStore.getState().user?.email_address).toBe(
