@@ -1,5 +1,6 @@
 import { BrowserRouter, Route, Routes } from "react-router";
 import AppLayout from "./components/AppLayout";
+import HomeRedirect from "./components/HomeRedirect";
 import LibrarianRoute from "./components/LibrarianRoute";
 import ProtectedRoute from "./components/ProtectedRoute";
 import BookDetailPage from "./pages/BookDetailPage";
@@ -13,6 +14,7 @@ export function AppRoutes() {
     <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route element={<ProtectedRoute />}>
+        <Route path="/" element={<HomeRedirect />} />
         <Route element={<AppLayout />}>
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/books" element={<BooksPage />} />
