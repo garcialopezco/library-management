@@ -1,8 +1,8 @@
-import { render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
+import { screen } from "@testing-library/react";
 import { beforeEach, describe, it, expect } from "vitest";
 import { AppRoutes } from "./App";
 import { useAuthStore } from "./store/authStore";
+import { renderWithProviders } from "./test/renderWithProviders";
 
 describe("router guard", () => {
   beforeEach(() => {
@@ -10,14 +10,10 @@ describe("router guard", () => {
   });
 
   it("redirects to login when the user has no token", async () => {
-    render(
-      <MemoryRouter initialEntries={["/books"]}>
-        <AppRoutes />
-      </MemoryRouter>,
-    );
+    renderWithProviders(<AppRoutes />, { initialEntries: ["/books"] });
 
     expect(
-      await screen.findByRole("heading", { name: /sign in/i }),
+      await screen.findByRole("button", { name: /sign in/i }),
     ).toBeInTheDocument();
   });
 
@@ -33,11 +29,7 @@ describe("router guard", () => {
       },
     });
 
-    render(
-      <MemoryRouter initialEntries={["/books"]}>
-        <AppRoutes />
-      </MemoryRouter>,
-    );
+    renderWithProviders(<AppRoutes />, { initialEntries: ["/books"] });
 
     expect(
       await screen.findByRole("heading", { name: /books/i }),
