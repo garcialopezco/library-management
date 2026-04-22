@@ -80,32 +80,27 @@ paths:
             schema:
               type: object
               properties:
-                book:
-                  type: object
-                  properties:
-                    title:
-                      type: string
-                      example: The Pragmatic Programmer
-                    author:
-                      type: string
-                      example: Andy Hunt
-                    genre:
-                      type: string
-                      example: Non-fiction
-                    isbn:
-                      type: string
-                      example: '9780135957059'
-                    total_copies:
-                      type: integer
-                      example: 3
-                  required:
-                  - title
-                  - author
-                  - genre
-                  - isbn
-                  - total_copies
+                title:
+                  type: string
+                  example: The Pragmatic Programmer
+                author:
+                  type: string
+                  example: Andy Hunt
+                genre:
+                  type: string
+                  example: Non-fiction
+                isbn:
+                  type: string
+                  example: '9780135957059'
+                total_copies:
+                  type: integer
+                  example: 3
               required:
-              - book
+              - title
+              - author
+              - genre
+              - isbn
+              - total_copies
   "/api/v1/books/{id}":
     parameters:
     - name: id
@@ -176,21 +171,16 @@ paths:
             schema:
               type: object
               properties:
-                book:
-                  type: object
-                  properties:
-                    title:
-                      type: string
-                    author:
-                      type: string
-                    genre:
-                      type: string
-                    isbn:
-                      type: string
-                    total_copies:
-                      type: integer
-              required:
-              - book
+                title:
+                  type: string
+                author:
+                  type: string
+                genre:
+                  type: string
+                isbn:
+                  type: string
+                total_copies:
+                  type: integer
     delete:
       summary: Remove a book
       tags:

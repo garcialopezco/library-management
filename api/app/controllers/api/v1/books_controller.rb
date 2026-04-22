@@ -49,7 +49,7 @@ module Api
       end
 
       def book_params
-        params.require(:book).permit(:title, :author, :genre, :isbn, :total_copies)
+        params.permit(:title, :author, :genre, :isbn, :total_copies)
       end
     end
   end

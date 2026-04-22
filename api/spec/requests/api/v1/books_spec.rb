@@ -65,19 +65,13 @@ RSpec.describe "Api::V1::Books", type: :request do
       parameter name: :payload, in: :body, schema: {
         type: :object,
         properties: {
-          book: {
-            type: :object,
-            properties: {
-              title:        { type: :string,  example: "The Pragmatic Programmer" },
-              author:       { type: :string,  example: "Andy Hunt" },
-              genre:        { type: :string,  example: "Non-fiction" },
-              isbn:         { type: :string,  example: "9780135957059" },
-              total_copies: { type: :integer, example: 3 }
-            },
-            required: %w[title author genre isbn total_copies]
-          }
+          title:        { type: :string,  example: "The Pragmatic Programmer" },
+          author:       { type: :string,  example: "Andy Hunt" },
+          genre:        { type: :string,  example: "Non-fiction" },
+          isbn:         { type: :string,  example: "9780135957059" },
+          total_copies: { type: :integer, example: 3 }
         },
-        required: %w[book]
+        required: %w[title author genre isbn total_copies]
       }
 
       response "201", "creates the book and returns it" do
@@ -88,13 +82,13 @@ RSpec.describe "Api::V1::Books", type: :request do
         let(:Authorization) { "Bearer #{session.token}" }
 
         let(:payload) do
-          { book: {
+          {
             title: "The Pragmatic Programmer",
             author: "Andy Hunt",
             genre: "Non-fiction",
             isbn: "9780135957059",
             total_copies: 3
-          } }
+          }
         end
 
         run_test! do |response|
@@ -115,10 +109,10 @@ RSpec.describe "Api::V1::Books", type: :request do
         let(:Authorization) { "Bearer #{session.token}" }
 
         let(:payload) do
-          { book: {
+          {
             title: "X", author: "Y", genre: "Fiction",
             isbn: "9780000000001", total_copies: 1
-          } }
+          }
         end
 
         run_test! do |response|
@@ -133,7 +127,7 @@ RSpec.describe "Api::V1::Books", type: :request do
         let(:session) { Session.create!(user: user) }
         let(:Authorization) { "Bearer #{session.token}" }
 
-        let(:payload) { { book: { title: "", author: "", genre: "", isbn: "bad", total_copies: 0 } } }
+        let(:payload) { { title: "", author: "", genre: "", isbn: "bad", total_copies: 0 } }
 
         run_test! do |response|
           body = JSON.parse(response.body)
@@ -222,18 +216,12 @@ RSpec.describe "Api::V1::Books", type: :request do
       parameter name: :payload, in: :body, schema: {
         type: :object,
         properties: {
-          book: {
-            type: :object,
-            properties: {
-              title:        { type: :string },
-              author:       { type: :string },
-              genre:        { type: :string },
-              isbn:         { type: :string },
-              total_copies: { type: :integer }
-            }
-          }
-        },
-        required: %w[book]
+          title:        { type: :string },
+          author:       { type: :string },
+          genre:        { type: :string },
+          isbn:         { type: :string },
+          total_copies: { type: :integer }
+        }
       }
 
       response "200", "updates the book" do
@@ -245,7 +233,7 @@ RSpec.describe "Api::V1::Books", type: :request do
 
         let(:book)    { create(:book, title: "Old Title") }
         let(:id)      { book.id }
-        let(:payload) { { book: { title: "New Title" } } }
+        let(:payload) { { title: "New Title" } }
 
         run_test! do |response|
           expect(JSON.parse(response.body)["title"]).to eq("New Title")
@@ -261,7 +249,7 @@ RSpec.describe "Api::V1::Books", type: :request do
 
         let(:book)    { create(:book) }
         let(:id)      { book.id }
-        let(:payload) { { book: { title: "Hijacked" } } }
+        let(:payload) { { title: "Hijacked" } }
 
         run_test! do |response|
           expect(JSON.parse(response.body)).to eq("errors" => [ "Not authorized" ])
@@ -277,7 +265,7 @@ RSpec.describe "Api::V1::Books", type: :request do
 
         let(:book)    { create(:book, discarded_at: Time.current) }
         let(:id)      { book.id }
-        let(:payload) { { book: { title: "Doesn't matter" } } }
+        let(:payload) { { title: "Doesn't matter" } }
 
         run_test! do |response|
           expect(JSON.parse(response.body)).to eq("errors" => [ "Not found" ])
@@ -481,10 +469,10 @@ RSpec.describe "Api::V1::Books", type: :request do
 
       # When: payload tries to set available_copies directly
       post "/api/v1/books",
-           params: { book: {
+           params: {
              title: "X", author: "Y", genre: "Fiction",
              isbn: "9781234567890", total_copies: 3, available_copies: 99
-           } },
+           },
            headers: { "Authorization" => "Bearer #{session.token}" },
            as: :json
 
@@ -505,7 +493,7 @@ RSpec.describe "Api::V1::Books", type: :request do
 
       # When
       patch "/api/v1/books/#{book.id}",
-            params: { book: { total_copies: 5 } },
+            params: { total_copies: 5 },
             headers: { "Authorization" => "Bearer #{session.token}" },
             as: :json
 
@@ -514,6 +502,44 @@ RSpec.describe "Api::V1::Books", type: :request do
       body = JSON.parse(response.body)
       expect(body["total_copies"]).to     eq(5)
       expect(body["available_copies"]).to eq(5)
+    end
+  end
+
+  describe "controller reads payloads from the request root, not from :book" do
+    it "POST ignores fields nested under :book and returns 422" do
+      # Given
+      librarian = create(:user, role: :librarian)
+      session   = Session.create!(user: librarian)
+
+      # When: legacy wrapped body
+      post "/api/v1/books",
+           params: { book: {
+             title: "Wrapped", author: "X", genre: "Fiction",
+             isbn: "9780000000002", total_copies: 1
+           } },
+           headers: { "Authorization" => "Bearer #{session.token}" },
+           as: :json
+
+      # Then: nothing at the root to permit, validation fails
+      expect(response).to have_http_status(422)
+      expect(JSON.parse(response.body)["errors"]).to be_an(Array).and be_any
+    end
+
+    it "PATCH ignores fields nested under :book and leaves the book unchanged" do
+      # Given
+      librarian = create(:user, role: :librarian)
+      session   = Session.create!(user: librarian)
+      book      = create(:book, title: "Original")
+
+      # When: legacy wrapped body
+      patch "/api/v1/books/#{book.id}",
+            params: { book: { title: "Changed via wrapper" } },
+            headers: { "Authorization" => "Bearer #{session.token}" },
+            as: :json
+
+      # Then: nothing at the root to permit, the book stays unchanged
+      expect(response).to have_http_status(:ok)
+      expect(book.reload.title).to eq("Original")
     end
   end
 end
