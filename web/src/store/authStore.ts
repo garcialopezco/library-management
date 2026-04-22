@@ -1,11 +1,12 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
-interface User {
-  id: string;
+export interface User {
+  id: number;
+  email_address: string;
   name: string;
-  email: string;
   role: "member" | "librarian";
+  created_at: string;
 }
 
 interface AuthState {

@@ -27,8 +27,9 @@ describe("router guard", () => {
       user: {
         id: 1,
         name: "Member User",
-        email: "member@library.org",
+        email_address: "member@library.org",
         role: "member",
+        created_at: "2026-04-21T12:00:00Z",
       },
     });
 

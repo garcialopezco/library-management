@@ -12,6 +12,9 @@ dist
 dist-ssr
 *.local
 
+# Stitch design cache (fetched per-developer via the integrate-stitch-screen skill)
+.stitch/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
