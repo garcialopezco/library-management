@@ -14,9 +14,10 @@ RSpec.describe "Api::V1::Users", type: :request do
             type: :object,
             properties: {
               email_address: { type: :string, example: "new@example.com" },
-              password: { type: :string, example: "password123" }
+              password: { type: :string, example: "password123" },
+              name: { type: :string, example: "Ada Lovelace" }
             },
-            required: %w[email_address password]
+            required: %w[email_address password name]
           }
         },
         required: %w[user]
@@ -24,7 +25,13 @@ RSpec.describe "Api::V1::Users", type: :request do
 
       response "201", "creates a member and returns a bearer token" do
         let(:payload) do
-          { user: { email_address: "new@example.com", password: "password123" } }
+          {
+            user: {
+              email_address: "new@example.com",
+              password: "password123",
+              name: "Ada Lovelace"
+            }
+          }
         end
 
         run_test! do |response|
@@ -34,6 +41,7 @@ RSpec.describe "Api::V1::Users", type: :request do
           expect(body["token"].length).to eq(24)
           expect(body.dig("user", "email_address")).to eq("new@example.com")
           expect(body.dig("user", "role")).to eq("member")
+          expect(body.dig("user", "name")).to eq("Ada Lovelace")
           expect(body.dig("user", "id")).to be_present
           expect(body["user"].keys).not_to include("password", "password_digest")
         end
@@ -41,7 +49,13 @@ RSpec.describe "Api::V1::Users", type: :request do
 
       response "422", "rejects an invalid payload" do
         let(:payload) do
-          { user: { email_address: "new@example.com", password: "short" } }
+          {
+            user: {
+              email_address: "new@example.com",
+              password: "short",
+              name: "Ada Lovelace"
+            }
+          }
         end
 
         run_test! do |response|
@@ -61,6 +75,7 @@ RSpec.describe "Api::V1::Users", type: :request do
              user: {
                email_address: "sneaky@example.com",
                password: "password123",
+               name: "Ada Lovelace",
                role: "librarian"
              }
            },
@@ -68,6 +83,22 @@ RSpec.describe "Api::V1::Users", type: :request do
 
       expect(response).to have_http_status(:created)
       expect(JSON.parse(response.body).dig("user", "role")).to eq("member")
+    end
+  end
+
+  describe "name requirement" do
+    it "rejects a signup missing name with a clear error" do
+      post "/api/v1/users",
+           params: {
+             user: {
+               email_address: "nameless@example.com",
+               password: "password123"
+             }
+           },
+           as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(JSON.parse(response.body)["errors"]).to include("Name can't be blank")
     end
   end
 end

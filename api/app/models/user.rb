@@ -4,6 +4,7 @@ class User < ApplicationRecord
   enum :role, { member: 0, librarian: 1 }, default: :member, prefix: true
 
   normalizes :email_address, with: ->(e) { e.strip.downcase }
+  normalizes :name, with: ->(n) { n.to_s.strip }
 
   validates :email_address,
             presence: true,
@@ -11,4 +12,6 @@ class User < ApplicationRecord
             uniqueness: { case_sensitive: false }
 
   validates :password, length: { minimum: 8 }, allow_nil: true
+
+  validates :name, presence: true, length: { in: 2..100 }
 end
