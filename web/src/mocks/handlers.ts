@@ -82,6 +82,36 @@ export const handlers: HttpHandler[] = [
     }
     return HttpResponse.json(book);
   }),
+  http.post(`${API_URL}/api/v1/books`, async ({ request }) => {
+    const payload = (await request.json()) as Partial<Book>;
+    const created: Book = {
+      id: 999,
+      title: payload.title ?? "",
+      author: payload.author ?? "",
+      genre: payload.genre ?? "",
+      isbn: payload.isbn ?? "",
+      total_copies: payload.total_copies ?? 1,
+      available_copies: payload.total_copies ?? 1,
+      created_at: "2026-04-22T12:00:00Z",
+      updated_at: "2026-04-22T12:00:00Z",
+    };
+    return HttpResponse.json(created, { status: 201 });
+  }),
+  http.patch(`${API_URL}/api/v1/books/:id`, async ({ params, request }) => {
+    const id = Number(params.id);
+    const existing = testBooks.find((item) => item.id === id);
+    if (!existing) {
+      return HttpResponse.json({ errors: ["Not found"] }, { status: 404 });
+    }
+    const payload = (await request.json()) as Partial<Book>;
+    const updated: Book = {
+      ...existing,
+      ...payload,
+      id: existing.id,
+      updated_at: "2026-04-22T12:30:00Z",
+    };
+    return HttpResponse.json(updated);
+  }),
   http.get(`${API_URL}/api/v1/borrowings`, () =>
     HttpResponse.json({
       data: [],

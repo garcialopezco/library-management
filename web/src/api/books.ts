@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { BookInput } from "../features/books/schemas";
 import { apiFetch } from "./client";
 
 export const bookSchema = z.object({
@@ -61,5 +62,21 @@ export async function listBooks(
 
 export async function getBook(id: number, signal?: AbortSignal): Promise<Book> {
   const data = await apiFetch<unknown>(`/api/v1/books/${id}`, { signal });
+  return bookSchema.parse(data);
+}
+
+export async function createBook(input: BookInput): Promise<Book> {
+  const data = await apiFetch<unknown>("/api/v1/books", {
+    method: "POST",
+    body: input,
+  });
+  return bookSchema.parse(data);
+}
+
+export async function updateBook(id: number, input: BookInput): Promise<Book> {
+  const data = await apiFetch<unknown>(`/api/v1/books/${id}`, {
+    method: "PATCH",
+    body: input,
+  });
   return bookSchema.parse(data);
 }

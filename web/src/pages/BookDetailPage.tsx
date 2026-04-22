@@ -4,6 +4,7 @@ import { BookCover } from "../features/books/BookCover";
 import { ChevronLeftIcon } from "../features/books/icons";
 import { useBook } from "../features/books/useBook";
 import { BorrowPanel } from "../features/borrowings/BorrowPanel";
+import { useAuthStore } from "../store/authStore";
 
 function errorMessage(error: unknown): string {
   if (error instanceof ApiError) {
@@ -21,6 +22,7 @@ export default function BookDetailPage() {
   const params = useParams();
   const bookId = Number(params.id);
   const validId = Number.isInteger(bookId) && bookId > 0;
+  const isLibrarian = useAuthStore((state) => state.user?.role) === "librarian";
 
   const bookQuery = useBook(bookId);
 
@@ -72,6 +74,14 @@ export default function BookDetailPage() {
             <p className="font-sans text-base text-on-surface/70">
               by {book.author}
             </p>
+            {isLibrarian ? (
+              <Link
+                to={`/books/${book.id}/edit`}
+                className="inline-flex items-center rounded-md border border-primary/30 px-4 py-2 font-sans text-xs font-semibold uppercase tracking-wide text-primary transition-colors hover:bg-primary/5"
+              >
+                Edit book
+              </Link>
+            ) : null}
           </header>
 
           <BorrowPanel book={book} />

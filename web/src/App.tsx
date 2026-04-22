@@ -1,7 +1,9 @@
 import { BrowserRouter, Route, Routes } from "react-router";
 import AppLayout from "./components/AppLayout";
+import LibrarianRoute from "./components/LibrarianRoute";
 import ProtectedRoute from "./components/ProtectedRoute";
 import BookDetailPage from "./pages/BookDetailPage";
+import BookFormPage from "./pages/BookFormPage";
 import BooksPage from "./pages/BooksPage";
 import LoginPage from "./pages/LoginPage";
 
@@ -13,6 +15,13 @@ export function AppRoutes() {
         <Route element={<AppLayout />}>
           <Route path="/books" element={<BooksPage />} />
           <Route path="/books/:id" element={<BookDetailPage />} />
+          <Route element={<LibrarianRoute />}>
+            <Route path="/books/new" element={<BookFormPage mode="create" />} />
+            <Route
+              path="/books/:id/edit"
+              element={<BookFormPage mode="edit" />}
+            />
+          </Route>
         </Route>
       </Route>
     </Routes>
