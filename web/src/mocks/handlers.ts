@@ -118,6 +118,9 @@ export const handlers: HttpHandler[] = [
       meta: { page: 1, per_page: 20, total: 0 },
     }),
   ),
+  http.get(`${API_URL}/api/v1/dashboard/member`, () =>
+    HttpResponse.json({ active_borrowings: [] }),
+  ),
   http.post(`${API_URL}/api/v1/borrowings`, async ({ request }) => {
     const payload = (await request.json()) as { book_id?: number };
     const book = testBooks.find((item) => item.id === payload.book_id);

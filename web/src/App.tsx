@@ -5,6 +5,7 @@ import ProtectedRoute from "./components/ProtectedRoute";
 import BookDetailPage from "./pages/BookDetailPage";
 import BookFormPage from "./pages/BookFormPage";
 import BooksPage from "./pages/BooksPage";
+import DashboardPage from "./pages/DashboardPage";
 import LoginPage from "./pages/LoginPage";
 
 export function AppRoutes() {
@@ -13,6 +14,7 @@ export function AppRoutes() {
       <Route path="/login" element={<LoginPage />} />
       <Route element={<ProtectedRoute />}>
         <Route element={<AppLayout />}>
+          <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/books" element={<BooksPage />} />
           <Route path="/books/:id" element={<BookDetailPage />} />
           <Route element={<LibrarianRoute />}>

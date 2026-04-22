@@ -1,0 +1,163 @@
+import { screen, waitFor } from "@testing-library/react";
+import { http, HttpResponse } from "msw";
+import { beforeEach, describe, expect, it } from "vitest";
+import { AppRoutes } from "../App";
+import type { Borrowing } from "../api/borrowings";
+import { server } from "../mocks/server";
+import { testBooks, testUser } from "../mocks/handlers";
+import { useAuthStore } from "../store/authStore";
+import { renderWithProviders } from "../test/renderWithProviders";
+
+const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:3000";
+
+function signInAsMember() {
+  useAuthStore.setState({ token: "test-token", user: testUser });
+}
+
+function signInAsLibrarian() {
+  useAuthStore.setState({
+    token: "test-token",
+    user: { ...testUser, id: 42, role: "librarian", name: "Rita Librarian" },
+  });
+}
+
+function activeBorrowing(overrides: Partial<Borrowing> = {}): Borrowing {
+  return {
+    id: 501,
+    user_id: testUser.id,
+    book_id: testBooks[0].id,
+    borrowed_at: "2026-04-10T12:00:00Z",
+    due_date: "2026-04-24T12:00:00Z",
+    returned_at: null,
+    overdue: false,
+    status: "active",
+    book: testBooks[0],
+    created_at: "2026-04-10T12:00:00Z",
+    ...overrides,
+  };
+}
+
+describe("DashboardPage", () => {
+  beforeEach(() => {
+    useAuthStore.setState({ token: null, user: null });
+  });
+
+  it("redirects to login when unauthenticated", async () => {
+    renderWithProviders(<AppRoutes />, { initialEntries: ["/dashboard"] });
+
+    expect(
+      await screen.findByRole("heading", { name: /welcome back/i }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/active loans/i)).not.toBeInTheDocument();
+  });
+
+  it("redirects librarians to the catalog", async () => {
+    signInAsLibrarian();
+    renderWithProviders(<AppRoutes />, { initialEntries: ["/dashboard"] });
+
+    expect(
+      await screen.findByRole("heading", {
+        level: 1,
+        name: /the collection/i,
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it("greets the member by first name and lists their active loans", async () => {
+    server.use(
+      http.get(`${API_URL}/api/v1/dashboard/member`, () =>
+        HttpResponse.json({
+          active_borrowings: [
+            activeBorrowing(),
+            activeBorrowing({
+              id: 502,
+              book_id: testBooks[2].id,
+              book: testBooks[2],
+              due_date: "2026-04-22T12:00:00Z",
+              overdue: false,
+            }),
+          ],
+        }),
+      ),
+    );
+    signInAsMember();
+    renderWithProviders(<AppRoutes />, { initialEntries: ["/dashboard"] });
+
+    expect(
+      await screen.findByRole("heading", {
+        level: 1,
+        name: /welcome back, ada/i,
+      }),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByText(/you have 2 books out on loan/i),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", {
+        name: /the pragmatic programmer/i,
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: /^dune$/i }),
+    ).toBeInTheDocument();
+  });
+
+  it("flags overdue loans with a visible badge", async () => {
+    server.use(
+      http.get(`${API_URL}/api/v1/dashboard/member`, () =>
+        HttpResponse.json({
+          active_borrowings: [
+            activeBorrowing({
+              overdue: true,
+              due_date: "2026-04-15T12:00:00Z",
+            }),
+          ],
+        }),
+      ),
+    );
+    signInAsMember();
+    renderWithProviders(<AppRoutes />, { initialEntries: ["/dashboard"] });
+
+    expect(await screen.findByText(/^overdue$/i)).toBeInTheDocument();
+  });
+
+  it("shows a constructive empty state when there are no active loans", async () => {
+    signInAsMember();
+    renderWithProviders(<AppRoutes />, { initialEntries: ["/dashboard"] });
+
+    expect(
+      await screen.findByText(/no active loans\. head to the catalog/i),
+    ).toBeInTheDocument();
+  });
+
+  it("shows an error message when the dashboard request fails", async () => {
+    server.use(
+      http.get(`${API_URL}/api/v1/dashboard/member`, () =>
+        HttpResponse.json(
+          { errors: ["Internal server error"] },
+          { status: 500 },
+        ),
+      ),
+    );
+    signInAsMember();
+    renderWithProviders(<AppRoutes />, { initialEntries: ["/dashboard"] });
+
+    expect(
+      await screen.findByText(/could not load your reading room/i),
+    ).toBeInTheDocument();
+  });
+
+  it("signs the user out when the dashboard returns 401", async () => {
+    server.use(
+      http.get(`${API_URL}/api/v1/dashboard/member`, () =>
+        HttpResponse.json({ errors: ["Session expired"] }, { status: 401 }),
+      ),
+    );
+    signInAsMember();
+    renderWithProviders(<AppRoutes />, { initialEntries: ["/dashboard"] });
+
+    await waitFor(() => {
+      expect(useAuthStore.getState().token).toBeNull();
+    });
+  });
+});
