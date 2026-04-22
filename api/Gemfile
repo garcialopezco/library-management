@@ -27,6 +27,8 @@ gem "rack-cors"
 
 gem "pundit"
 
+gem "pagy"
+
 # OpenAPI documentation generated from request specs; UI served at /api-docs
 gem "rswag-api"
 gem "rswag-ui"
