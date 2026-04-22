@@ -3,7 +3,7 @@ module Api
     class BooksController < ApplicationController
       def index
         scope = Books::SearchQuery.new(policy_scope(Book)).call(**filter_params).order(title: :asc)
-        @pagy, books = pagy(:offset, scope, limit: params[:per_page])
+        @pagy, books = pagy(:offset, scope, limit: per_page_limit)
         render json: {
           data: books.map { |book| BookSerializer.new(book).as_json },
           meta: { page: @pagy.page, per_page: @pagy.limit, total: @pagy.count }
@@ -40,6 +40,12 @@ module Api
 
       def filter_params
         params.permit(:title, :author, :genre).to_h.symbolize_keys
+      end
+
+      def per_page_limit
+        requested = params[:per_page].to_i
+        return 20 if requested <= 0
+        [ requested, 100 ].min
       end
 
       def book_params

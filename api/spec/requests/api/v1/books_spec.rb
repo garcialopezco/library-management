@@ -321,6 +321,60 @@ RSpec.describe "Api::V1::Books", type: :request do
     end
   end
 
+  describe "GET /api/v1/books with pagination params" do
+    it "returns the requested page size on the requested page" do
+      # Given
+      user    = create(:user)
+      session = Session.create!(user: user)
+      create_list(:book, 25)
+
+      # When
+      get "/api/v1/books",
+          params: { page: 2, per_page: 10 },
+          headers: { "Authorization" => "Bearer #{session.token}" }
+
+      # Then
+      body = JSON.parse(response.body)
+      expect(body["data"].length).to      eq(10)
+      expect(body["meta"]["page"]).to     eq(2)
+      expect(body["meta"]["per_page"]).to eq(10)
+      expect(body["meta"]["total"]).to    eq(25)
+    end
+
+    it "caps per_page at 100 when the client requests more" do
+      # Given
+      user    = create(:user)
+      session = Session.create!(user: user)
+
+      # When
+      get "/api/v1/books",
+          params: { per_page: 500 },
+          headers: { "Authorization" => "Bearer #{session.token}" }
+
+      # Then
+      body = JSON.parse(response.body)
+      expect(body["meta"]["per_page"]).to eq(100)
+    end
+
+    it "composes filters with pagination, reporting the filtered total" do
+      # Given
+      user    = create(:user)
+      session = Session.create!(user: user)
+      create_list(:book, 15, genre: "Fiction")
+      create_list(:book, 10, genre: "Non-fiction")
+
+      # When
+      get "/api/v1/books",
+          params: { genre: "fiction", per_page: 5 },
+          headers: { "Authorization" => "Bearer #{session.token}" }
+
+      # Then
+      body = JSON.parse(response.body)
+      expect(body["data"].length).to   eq(5)
+      expect(body["meta"]["total"]).to eq(15)
+    end
+  end
+
   describe "GET /api/v1/books with filters" do
     it "applies title, author, and genre filters" do
       # Given
