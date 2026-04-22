@@ -2,12 +2,14 @@ import { BrowserRouter, Route, Routes } from "react-router";
 import AppLayout from "./components/AppLayout";
 import HomeRedirect from "./components/HomeRedirect";
 import LibrarianRoute from "./components/LibrarianRoute";
+import MemberRoute from "./components/MemberRoute";
 import ProtectedRoute from "./components/ProtectedRoute";
 import BookDetailPage from "./pages/BookDetailPage";
 import BookFormPage from "./pages/BookFormPage";
 import BooksPage from "./pages/BooksPage";
 import DashboardPage from "./pages/DashboardPage";
 import LoginPage from "./pages/LoginPage";
+import MyBorrowingsPage from "./pages/MyBorrowingsPage";
 
 export function AppRoutes() {
   return (
@@ -25,6 +27,9 @@ export function AppRoutes() {
               path="/books/:id/edit"
               element={<BookFormPage mode="edit" />}
             />
+          </Route>
+          <Route element={<MemberRoute />}>
+            <Route path="/my-borrowings" element={<MyBorrowingsPage />} />
           </Route>
         </Route>
       </Route>
