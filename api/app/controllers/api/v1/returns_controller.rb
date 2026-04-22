@@ -7,6 +7,8 @@ module Api
 
         borrowing = Borrowings::Return.call(borrowing: borrowing)
         render json: BorrowingSerializer.new(borrowing).as_json
+      rescue Borrowings::Return::AlreadyReturned
+        render json: { errors: [ "Borrowing has already been returned" ] }, status: :unprocessable_entity
       end
     end
   end

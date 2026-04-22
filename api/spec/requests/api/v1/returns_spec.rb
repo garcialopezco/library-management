@@ -46,6 +46,55 @@ RSpec.describe "Api::V1::Returns", type: :request do
           expect(JSON.parse(response.body)).to eq("errors" => [ "Not authorized" ])
         end
       end
+
+      response "422", "returns an error when the borrowing has already been returned" do
+        schema "$ref" => "#/components/schemas/ErrorEnvelope"
+
+        let(:librarian) { create(:user, role: :librarian) }
+        let(:session)   { Session.create!(user: librarian) }
+        let(:Authorization) { "Bearer #{session.token}" }
+
+        let(:book) { create(:book, total_copies: 1) }
+        let(:borrowing) do
+          Borrowings::Create.call(user: create(:user, role: :member), book: book)
+        end
+        let(:borrowing_id) { borrowing.id }
+
+        before { Borrowings::Return.call(borrowing: borrowing) }
+
+        run_test! do |response|
+          body = JSON.parse(response.body)
+          expect(body).to eq("errors" => [ "Borrowing has already been returned" ])
+          expect(book.reload.available_copies).to eq(1)
+        end
+      end
+
+      response "404", "returns not found when the borrowing does not exist" do
+        schema "$ref" => "#/components/schemas/ErrorEnvelope"
+
+        let(:librarian) { create(:user, role: :librarian) }
+        let(:session)   { Session.create!(user: librarian) }
+        let(:Authorization) { "Bearer #{session.token}" }
+
+        let(:borrowing_id) { 99_999_999 }
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)).to eq("errors" => [ "Not found" ])
+        end
+      end
+
+      response "401", "returns an error for a missing or invalid bearer token" do
+        schema "$ref" => "#/components/schemas/ErrorEnvelope"
+
+        let(:Authorization) { "Bearer unknown-token" }
+        let(:borrowing_id)  { 1 }
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)).to eq("errors" => [ "Authentication required" ])
+        end
+      end
     end
   end
+
+  it_behaves_like "requires_authentication", :post, "/api/v1/borrowings/1/returns"
 end
