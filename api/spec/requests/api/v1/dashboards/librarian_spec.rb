@@ -14,12 +14,18 @@ RSpec.describe "Api::V1::Dashboards::Librarian", type: :request do
         let(:session)       { Session.create!(user: librarian) }
         let(:Authorization) { "Bearer #{session.token}" }
 
-        let!(:book_a) { create(:book, total_copies: 3) }
-        let!(:book_b) { create(:book, total_copies: 5) }
-        let!(:discarded_book) { create(:book, total_copies: 7, discarded_at: Time.current) }
-        let!(:active_a)       { create(:borrowing, book: book_a) }
-        let!(:active_b)       { create(:borrowing, book: book_b) }
-        let!(:returned)       { create(:borrowing, book: book_a, returned_at: Time.current) }
+        let!(:book_a)           { create(:book, total_copies: 3) }
+        let!(:book_b)           { create(:book, total_copies: 5) }
+        let!(:discarded_book)   { create(:book, total_copies: 7, discarded_at: Time.current) }
+        let!(:active_a)         { create(:borrowing, book: book_a) }
+        let!(:active_b)         { create(:borrowing, book: book_b) }
+        let!(:returned)         { create(:borrowing, book: book_a, returned_at: Time.current) }
+        let!(:due_today_1)      { create(:borrowing, book: book_a, due_date: Time.current) }
+        let!(:due_today_2)      { create(:borrowing, book: book_b, due_date: Time.current) }
+        let!(:overdue_member)   { create(:user, role: :member, name: "Ada Lovelace", email_address: "ada@example.com") }
+        let!(:overdue_borrow)   { create(:borrowing, user: overdue_member, book: book_a, due_date: 3.days.ago) }
+
+        before { travel_to Date.current.beginning_of_day + 12.hours }
 
         run_test! do |response|
           body = JSON.parse(response.body)
@@ -28,9 +34,16 @@ RSpec.describe "Api::V1::Dashboards::Librarian", type: :request do
             "total_books", "total_borrowed", "due_today", "members_with_overdue"
           )
           expect(body["total_books"]).to    eq(8)
-          expect(body["total_borrowed"]).to eq(2)
-          expect(body["due_today"]).to            be_a(Integer)
-          expect(body["members_with_overdue"]).to be_an(Array)
+          expect(body["total_borrowed"]).to eq(5)
+          expect(body["due_today"]).to      eq(2)
+          expect(body["members_with_overdue"]).to eq([
+            {
+              "id"            => overdue_member.id,
+              "name"          => "Ada Lovelace",
+              "email_address" => "ada@example.com",
+              "overdue_count" => 1
+            }
+          ])
         end
       end
 

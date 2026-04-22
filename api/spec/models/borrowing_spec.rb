@@ -97,4 +97,113 @@ RSpec.describe Borrowing, type: :model do
       expect(borrowing).not_to be_overdue
     end
   end
+
+  describe ".due_on" do
+    it "includes an active borrowing whose due_date falls on the queried day" do
+      travel_to Date.current.beginning_of_day + 12.hours do
+        borrowing = create(:borrowing, due_date: Time.current)
+
+        expect(Borrowing.due_on(Date.current)).to include(borrowing)
+      end
+    end
+
+    it "classifies borrowings by the application timezone, not UTC" do
+      travel_to(Date.current.end_of_day - 1.hour) do
+        borrowing = create(:borrowing, due_date: Time.current)
+
+        expect(Borrowing.due_on(Date.current)).to             include(borrowing)
+        expect(Borrowing.due_on(Date.current + 1.day)).not_to include(borrowing)
+      end
+    end
+
+    it "excludes past and future borrowings" do
+      travel_to Date.current.beginning_of_day + 12.hours do
+        yesterday = create(:borrowing, due_date: 1.day.ago)
+        today     = create(:borrowing, due_date: Time.current)
+        tomorrow  = create(:borrowing, due_date: 1.day.from_now)
+
+        result = Borrowing.due_on(Date.current)
+
+        expect(result).to     include(today)
+        expect(result).not_to include(yesterday, tomorrow)
+      end
+    end
+
+    it "excludes returned borrowings" do
+      travel_to Date.current.beginning_of_day + 12.hours do
+        returned = create(:borrowing, due_date: Time.current, returned_at: Time.current)
+
+        expect(Borrowing.due_on(Date.current)).not_to include(returned)
+      end
+    end
+  end
+
+  describe ".overdue" do
+    it "includes active borrowings whose due_date is before today" do
+      travel_to Date.current.beginning_of_day + 12.hours do
+        overdue = create(:borrowing, due_date: 2.days.ago)
+        fresh   = create(:borrowing, due_date: 3.days.from_now)
+
+        expect(Borrowing.overdue).to     include(overdue)
+        expect(Borrowing.overdue).not_to include(fresh)
+      end
+    end
+
+    it "excludes returned borrowings" do
+      travel_to Date.current.beginning_of_day + 12.hours do
+        returned = create(:borrowing, due_date: 2.days.ago, returned_at: Time.current)
+
+        expect(Borrowing.overdue).not_to include(returned)
+      end
+    end
+  end
+
+  describe ".members_with_overdue_top" do
+    it "returns rows with id, name, email_address, and overdue_count" do
+      travel_to Date.current.beginning_of_day + 12.hours do
+        member = create(:user, role: :member, name: "Ada", email_address: "ada@example.com")
+        create(:borrowing, user: member, due_date: 3.days.ago)
+
+        row = Borrowing.members_with_overdue_top(10).first
+
+        expect(row).to eq(id: member.id, name: "Ada", email_address: "ada@example.com", overdue_count: 1)
+      end
+    end
+
+    it "orders members by oldest overdue due_date first" do
+      travel_to Date.current.beginning_of_day + 12.hours do
+        older = create(:user, role: :member)
+        newer = create(:user, role: :member)
+        create(:borrowing, user: older, due_date: 10.days.ago)
+        create(:borrowing, user: newer, due_date: 2.days.ago)
+
+        ids = Borrowing.members_with_overdue_top(10).map { |r| r[:id] }
+
+        expect(ids).to eq([ older.id, newer.id ])
+      end
+    end
+
+    it "counts multiple overdue borrowings per member" do
+      travel_to Date.current.beginning_of_day + 12.hours do
+        member = create(:user, role: :member)
+        create(:borrowing, user: member, due_date: 3.days.ago)
+        create(:borrowing, user: member, due_date: 5.days.ago)
+
+        row = Borrowing.members_with_overdue_top(10).find { |r| r[:id] == member.id }
+
+        expect(row[:overdue_count]).to eq(2)
+      end
+    end
+
+    it "caps the result at the requested size" do
+      travel_to Date.current.beginning_of_day + 12.hours do
+        12.times do |i|
+          member = create(:user, role: :member)
+          create(:borrowing, user: member, due_date: (3 + i).days.ago)
+        end
+
+        expect(Borrowing.members_with_overdue_top(10).size).to eq(10)
+      end
+    end
+  end
 end
