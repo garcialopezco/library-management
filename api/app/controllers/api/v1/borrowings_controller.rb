@@ -1,8 +1,17 @@
 module Api
   module V1
     class BorrowingsController < ApplicationController
+      ALLOWED_STATUS_FILTERS = %w[active returned].freeze
+
       def index
+        if params[:status].present? && !ALLOWED_STATUS_FILTERS.include?(params[:status])
+          return render json: { errors: [ "status must be one of: #{ALLOWED_STATUS_FILTERS.join(', ')}" ] },
+                        status: :unprocessable_entity
+        end
+
         scope = policy_scope(Borrowing).includes(:book).order(borrowed_at: :desc)
+        scope = scope.active   if params[:status] == "active"
+        scope = scope.returned if params[:status] == "returned"
         @pagy, borrowings = pagy(:offset, scope, limit: per_page_limit)
         render json: {
           data: borrowings.map { |b| BorrowingSerializer.new(b).as_json },

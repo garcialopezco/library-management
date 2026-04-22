@@ -7,6 +7,9 @@ RSpec.describe "Api::V1::Borrowings", type: :request do
       security [ { bearer_auth: [] } ]
       produces "application/json"
 
+      parameter name: :status, in: :query, required: false,
+                schema: { type: :string, enum: %w[active returned] }
+
       response "200", "returns the member's own borrowings in a data+meta envelope, newest first" do
         schema "$ref" => "#/components/schemas/BorrowingList"
 
@@ -55,6 +58,21 @@ RSpec.describe "Api::V1::Borrowings", type: :request do
 
           expect(ids).to include(one.id, two.id)
           expect(body["meta"]["total"]).to eq(2)
+        end
+      end
+
+      response "422", "rejects an unknown status filter" do
+        schema "$ref" => "#/components/schemas/ErrorEnvelope"
+
+        let(:user)    { create(:user, role: :member) }
+        let(:session) { Session.create!(user: user) }
+        let(:Authorization) { "Bearer #{session.token}" }
+
+        let(:status) { "bogus" }
+
+        run_test! do |response|
+          body = JSON.parse(response.body)
+          expect(body["errors"]).to include(a_string_matching(/status/i))
         end
       end
 
@@ -159,6 +177,39 @@ RSpec.describe "Api::V1::Borrowings", type: :request do
 
   it_behaves_like "requires_authentication", :get,  "/api/v1/borrowings"
   it_behaves_like "requires_authentication", :post, "/api/v1/borrowings"
+
+  describe "status filter on index" do
+    let(:user)    { create(:user, role: :member) }
+    let(:session) { Session.create!(user: user) }
+    let(:headers) { { "Authorization" => "Bearer #{session.token}" } }
+
+    let!(:active)   { create(:borrowing, user: user, returned_at: nil) }
+    let!(:returned) { create(:borrowing, user: user, returned_at: 1.day.ago) }
+
+    it "returns only active borrowings for ?status=active" do
+      # When
+      get "/api/v1/borrowings", params: { status: "active" }, headers: headers
+
+      # Then
+      body = JSON.parse(response.body)
+      ids  = body["data"].map { |b| b["id"] }
+      expect(ids).to     include(active.id)
+      expect(ids).not_to include(returned.id)
+      expect(body["meta"]["total"]).to eq(1)
+    end
+
+    it "returns only returned borrowings for ?status=returned" do
+      # When
+      get "/api/v1/borrowings", params: { status: "returned" }, headers: headers
+
+      # Then
+      body = JSON.parse(response.body)
+      ids  = body["data"].map { |b| b["id"] }
+      expect(ids).to     include(returned.id)
+      expect(ids).not_to include(active.id)
+      expect(body["meta"]["total"]).to eq(1)
+    end
+  end
 
   describe "controller ignores client-supplied user_id" do
     it "stores the borrowing under the authenticated user, not the body's user_id" do

@@ -4,6 +4,9 @@ class Borrowing < ApplicationRecord
   belongs_to :user
   belongs_to :book
 
+  scope :active,   -> { where(returned_at: nil) }
+  scope :returned, -> { where.not(returned_at: nil) }
+
   before_validation :set_timestamps, on: :create
 
   def status
