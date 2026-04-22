@@ -149,6 +149,16 @@ RSpec.configure do |config|
               }
             },
             required: %w[total_books total_borrowed due_today members_with_overdue]
+          },
+          MemberDashboard: {
+            type: :object,
+            properties: {
+              active_borrowings: {
+                type: :array,
+                items: { "$ref" => "#/components/schemas/Borrowing" }
+              }
+            },
+            required: %w[active_borrowings]
           }
         }
       }

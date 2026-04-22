@@ -12,6 +12,7 @@ Rails.application.routes.draw do
         resources :returns, only: [ :create ]
       end
       get "dashboard/librarian", to: "dashboards#librarian"
+      get "dashboard/member",    to: "dashboards#member"
     end
   end
 
