@@ -12,6 +12,8 @@ RSpec.describe "Api::V1::Books", type: :request do
       parameter name: :genre,  in: :query, required: false, schema: { type: :string }
 
       response "200", "returns the catalog in a data+meta envelope, excluding discarded books" do
+        schema "$ref" => "#/components/schemas/BookList"
+
         let(:user)    { create(:user) }
         let(:session) { Session.create!(user: user) }
         let(:Authorization) { "Bearer #{session.token}" }
@@ -42,6 +44,16 @@ RSpec.describe "Api::V1::Books", type: :request do
           expect(body["meta"]["total"]).to    eq(1)
         end
       end
+
+      response "401", "returns an error for a missing or invalid bearer token" do
+        schema "$ref" => "#/components/schemas/ErrorEnvelope"
+
+        let(:Authorization) { "Bearer unknown-token" }
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)).to eq("errors" => [ "Authentication required" ])
+        end
+      end
     end
 
     post "Create a book" do
@@ -69,6 +81,8 @@ RSpec.describe "Api::V1::Books", type: :request do
       }
 
       response "201", "creates the book and returns it" do
+        schema "$ref" => "#/components/schemas/Book"
+
         let(:user)    { create(:user, role: :librarian) }
         let(:session) { Session.create!(user: user) }
         let(:Authorization) { "Bearer #{session.token}" }
@@ -94,6 +108,8 @@ RSpec.describe "Api::V1::Books", type: :request do
       end
 
       response "403", "forbids members from creating books" do
+        schema "$ref" => "#/components/schemas/ErrorEnvelope"
+
         let(:user)    { create(:user, role: :member) }
         let(:session) { Session.create!(user: user) }
         let(:Authorization) { "Bearer #{session.token}" }
@@ -111,6 +127,8 @@ RSpec.describe "Api::V1::Books", type: :request do
       end
 
       response "422", "rejects an invalid payload" do
+        schema "$ref" => "#/components/schemas/ErrorEnvelope"
+
         let(:user)    { create(:user, role: :librarian) }
         let(:session) { Session.create!(user: user) }
         let(:Authorization) { "Bearer #{session.token}" }
@@ -141,6 +159,8 @@ RSpec.describe "Api::V1::Books", type: :request do
       produces "application/json"
 
       response "200", "returns the book" do
+        schema "$ref" => "#/components/schemas/Book"
+
         let(:user)    { create(:user) }
         let(:session) { Session.create!(user: user) }
         let(:Authorization) { "Bearer #{session.token}" }
@@ -157,6 +177,8 @@ RSpec.describe "Api::V1::Books", type: :request do
       end
 
       response "404", "returns not found for an unknown id" do
+        schema "$ref" => "#/components/schemas/ErrorEnvelope"
+
         let(:user)    { create(:user) }
         let(:session) { Session.create!(user: user) }
         let(:Authorization) { "Bearer #{session.token}" }
@@ -193,6 +215,8 @@ RSpec.describe "Api::V1::Books", type: :request do
       }
 
       response "200", "updates the book" do
+        schema "$ref" => "#/components/schemas/Book"
+
         let(:user)    { create(:user, role: :librarian) }
         let(:session) { Session.create!(user: user) }
         let(:Authorization) { "Bearer #{session.token}" }
@@ -207,6 +231,8 @@ RSpec.describe "Api::V1::Books", type: :request do
       end
 
       response "403", "forbids members from updating" do
+        schema "$ref" => "#/components/schemas/ErrorEnvelope"
+
         let(:user)    { create(:user, role: :member) }
         let(:session) { Session.create!(user: user) }
         let(:Authorization) { "Bearer #{session.token}" }
@@ -221,6 +247,8 @@ RSpec.describe "Api::V1::Books", type: :request do
       end
 
       response "404", "returns not found for a discarded book" do
+        schema "$ref" => "#/components/schemas/ErrorEnvelope"
+
         let(:user)    { create(:user, role: :librarian) }
         let(:session) { Session.create!(user: user) }
         let(:Authorization) { "Bearer #{session.token}" }
@@ -254,6 +282,8 @@ RSpec.describe "Api::V1::Books", type: :request do
       end
 
       response "403", "forbids members from removing books" do
+        schema "$ref" => "#/components/schemas/ErrorEnvelope"
+
         let(:user)    { create(:user, role: :member) }
         let(:session) { Session.create!(user: user) }
         let(:Authorization) { "Bearer #{session.token}" }
@@ -268,6 +298,8 @@ RSpec.describe "Api::V1::Books", type: :request do
       end
 
       response "404", "returns not found for a discarded book" do
+        schema "$ref" => "#/components/schemas/ErrorEnvelope"
+
         let(:user)    { create(:user, role: :librarian) }
         let(:session) { Session.create!(user: user) }
         let(:Authorization) { "Bearer #{session.token}" }
