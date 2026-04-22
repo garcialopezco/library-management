@@ -142,9 +142,6 @@ export const handlers: HttpHandler[] = [
       return HttpResponse.json(borrowing);
     },
   ),
-  http.get(`${API_URL}/api/v1/dashboard/member`, () =>
-    HttpResponse.json({ active_borrowings: [] }),
-  ),
   http.get(`${API_URL}/api/v1/dashboard/librarian`, () =>
     HttpResponse.json({
       total_books: 0,

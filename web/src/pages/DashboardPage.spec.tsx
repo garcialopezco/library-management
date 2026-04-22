@@ -1,4 +1,5 @@
 import { screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it } from "vitest";
 import { AppRoutes } from "../App";
@@ -52,7 +53,6 @@ describe("DashboardPage", () => {
     expect(
       await screen.findByRole("heading", { name: /welcome back/i }),
     ).toBeInTheDocument();
-    expect(screen.queryByText(/active loans/i)).not.toBeInTheDocument();
   });
 
   it("greets the librarian and shows library stats with the overdue members list", async () => {
@@ -123,22 +123,29 @@ describe("DashboardPage", () => {
     ).toBeInTheDocument();
   });
 
-  it("greets the member by first name and lists their active loans", async () => {
+  it("greets the member by first name with their active loan count", async () => {
     server.use(
-      http.get(`${API_URL}/api/v1/dashboard/member`, () =>
-        HttpResponse.json({
-          active_borrowings: [
-            activeBorrowing(),
-            activeBorrowing({
-              id: 502,
-              book_id: testBooks[2].id,
-              book: testBooks[2],
-              due_date: "2026-04-22T12:00:00Z",
-              overdue: false,
-            }),
-          ],
-        }),
-      ),
+      http.get(`${API_URL}/api/v1/borrowings`, ({ request }) => {
+        const status = new URL(request.url).searchParams.get("status");
+        if (status === "active") {
+          return HttpResponse.json({
+            data: [
+              activeBorrowing(),
+              activeBorrowing({
+                id: 502,
+                book_id: testBooks[2].id,
+                book: testBooks[2],
+                due_date: "2026-04-22T12:00:00Z",
+              }),
+            ],
+            meta: { page: 1, per_page: 20, total: 2 },
+          });
+        }
+        return HttpResponse.json({
+          data: [],
+          meta: { page: 1, per_page: 20, total: 0 },
+        });
+      }),
     );
     signInAsMember();
     renderWithProviders(<AppRoutes />, { initialEntries: ["/dashboard"] });
@@ -160,22 +167,19 @@ describe("DashboardPage", () => {
     expect(
       screen.getByRole("heading", { name: /^dune$/i }),
     ).toBeInTheDocument();
-    const historyLink = screen.getByRole("link", {
-      name: /see your full history/i,
-    });
-    expect(historyLink).toHaveAttribute("href", "/my-borrowings");
   });
 
   it("flags overdue loans with a visible badge", async () => {
     server.use(
-      http.get(`${API_URL}/api/v1/dashboard/member`, () =>
+      http.get(`${API_URL}/api/v1/borrowings`, () =>
         HttpResponse.json({
-          active_borrowings: [
+          data: [
             activeBorrowing({
               overdue: true,
               due_date: "2026-04-15T12:00:00Z",
             }),
           ],
+          meta: { page: 1, per_page: 20, total: 1 },
         }),
       ),
     );
@@ -190,13 +194,18 @@ describe("DashboardPage", () => {
     renderWithProviders(<AppRoutes />, { initialEntries: ["/dashboard"] });
 
     expect(
-      await screen.findByText(/no active loans\. head to the catalog/i),
+      await screen.findByText(
+        /you have no active loans right now\. browse the catalog/i,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/no active loans right now\. head to the catalog/i),
     ).toBeInTheDocument();
   });
 
-  it("shows an error message when the dashboard request fails", async () => {
+  it("shows an error message when the borrowings request fails", async () => {
     server.use(
-      http.get(`${API_URL}/api/v1/dashboard/member`, () =>
+      http.get(`${API_URL}/api/v1/borrowings`, () =>
         HttpResponse.json(
           { errors: ["Internal server error"] },
           { status: 500 },
@@ -211,9 +220,9 @@ describe("DashboardPage", () => {
     ).toBeInTheDocument();
   });
 
-  it("signs the user out when the dashboard returns 401", async () => {
+  it("signs the user out when the borrowings request returns 401", async () => {
     server.use(
-      http.get(`${API_URL}/api/v1/dashboard/member`, () =>
+      http.get(`${API_URL}/api/v1/borrowings`, () =>
         HttpResponse.json({ errors: ["Session expired"] }, { status: 401 }),
       ),
     );
@@ -223,5 +232,66 @@ describe("DashboardPage", () => {
     await waitFor(() => {
       expect(useAuthStore.getState().token).toBeNull();
     });
+  });
+
+  it("defaults to the Active tab and can switch to Returned", async () => {
+    const active = activeBorrowing({
+      id: 601,
+      book_id: testBooks[0].id,
+      book: testBooks[0],
+    });
+    const returned = activeBorrowing({
+      id: 602,
+      book_id: testBooks[2].id,
+      book: testBooks[2],
+      status: "returned",
+      returned_at: "2026-04-20T12:00:00Z",
+    });
+
+    server.use(
+      http.get(`${API_URL}/api/v1/borrowings`, ({ request }) => {
+        const status = new URL(request.url).searchParams.get("status");
+        const items =
+          status === "active"
+            ? [active]
+            : status === "returned"
+              ? [returned]
+              : [active, returned];
+        return HttpResponse.json({
+          data: items,
+          meta: { page: 1, per_page: 20, total: items.length },
+        });
+      }),
+    );
+    signInAsMember();
+    const user = userEvent.setup();
+    renderWithProviders(<AppRoutes />, { initialEntries: ["/dashboard"] });
+
+    expect(
+      screen.getByRole("tablist", { name: /filter borrowings/i }),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByRole("tab", { name: /^active$/i, selected: true }),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", {
+        name: /the pragmatic programmer/i,
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: /^dune$/i }),
+    ).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("tab", { name: /^returned$/i }));
+
+    expect(
+      await screen.findByRole("heading", { name: /^dune$/i }),
+    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("heading", { name: /the pragmatic programmer/i }),
+      ).not.toBeInTheDocument(),
+    );
+    expect(screen.getByText(/returned · apr 20/i)).toBeInTheDocument();
   });
 });
