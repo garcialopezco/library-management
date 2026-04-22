@@ -6,8 +6,6 @@ class Borrowing < ApplicationRecord
 
   before_validation :set_timestamps, on: :create
 
-  validates :borrowed_at, :due_date, presence: true
-
   private
 
   def set_timestamps

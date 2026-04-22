@@ -6,32 +6,6 @@ RSpec.describe Borrowing, type: :model do
     it { is_expected.to belong_to(:book) }
   end
 
-  describe "validations" do
-    it "rejects a persisted borrowing whose borrowed_at is nullified" do
-      # Given
-      borrowing = create(:borrowing)
-
-      # When
-      borrowing.borrowed_at = nil
-
-      # Then
-      expect(borrowing).not_to be_valid
-      expect(borrowing.errors[:borrowed_at]).to include("can't be blank")
-    end
-
-    it "rejects a persisted borrowing whose due_date is nullified" do
-      # Given
-      borrowing = create(:borrowing)
-
-      # When
-      borrowing.due_date = nil
-
-      # Then
-      expect(borrowing).not_to be_valid
-      expect(borrowing.errors[:due_date]).to include("can't be blank")
-    end
-  end
-
   describe "timestamp auto-set on create" do
     it "sets borrowed_at to Time.current when blank" do
       # Given
