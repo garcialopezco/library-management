@@ -224,6 +224,11 @@ paths:
           enum:
           - active
           - returned
+      - name: book_id
+        in: query
+        required: false
+        schema:
+          type: integer
       responses:
         '200':
           description: returns every borrowing for a librarian
@@ -635,9 +640,23 @@ components:
         id:
           type: integer
           example: 17
-        user_id:
-          type: integer
-          example: 42
+        user:
+          type: object
+          properties:
+            id:
+              type: integer
+              example: 42
+            name:
+              type: string
+              example: Ada Lovelace
+            email_address:
+              type: string
+              format: email
+              example: member@example.com
+          required:
+          - id
+          - name
+          - email_address
         book_id:
           type: integer
           example: 9
@@ -671,7 +690,7 @@ components:
           example: '2026-04-22T12:00:00Z'
       required:
       - id
-      - user_id
+      - user
       - book_id
       - borrowed_at
       - due_date
