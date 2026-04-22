@@ -1,5 +1,6 @@
 class Borrowings::Create
   class NoCopiesAvailable < StandardError; end
+  class AlreadyBorrowed   < StandardError; end
 
   def self.call(user:, book:)
     new(user: user, book: book).call
@@ -19,5 +20,7 @@ class Borrowings::Create
 
       Borrowing.create!(user: @user, book: @book)
     end
+  rescue ActiveRecord::RecordNotUnique
+    raise AlreadyBorrowed
   end
 end

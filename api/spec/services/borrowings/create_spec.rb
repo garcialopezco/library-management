@@ -35,5 +35,23 @@ RSpec.describe Borrowings::Create do
         expect(Borrowing.count).to eq(0)
       end
     end
+
+    context "when the user already has an active borrowing for the book" do
+      it "raises AlreadyBorrowed and rolls back the decrement" do
+        # Given
+        user = create(:user)
+        book = create(:book, total_copies: 2)
+        described_class.call(user: user, book: book)
+        expect(book.reload.available_copies).to eq(1)
+
+        # When / Then
+        expect {
+          described_class.call(user: user, book: book)
+        }.to raise_error(Borrowings::Create::AlreadyBorrowed)
+
+        expect(book.reload.available_copies).to eq(1)
+        expect(Borrowing.count).to eq(1)
+      end
+    end
   end
 end
