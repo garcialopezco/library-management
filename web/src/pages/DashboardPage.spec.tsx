@@ -24,7 +24,11 @@ function signInAsLibrarian() {
 function activeBorrowing(overrides: Partial<Borrowing> = {}): Borrowing {
   return {
     id: 501,
-    user_id: testUser.id,
+    user: {
+      id: testUser.id,
+      name: testUser.name,
+      email_address: testUser.email_address,
+    },
     book_id: testBooks[0].id,
     borrowed_at: "2026-04-10T12:00:00Z",
     due_date: "2026-04-24T12:00:00Z",

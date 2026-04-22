@@ -2,9 +2,15 @@ import { z } from "zod";
 import { bookSchema } from "./books";
 import { apiFetch } from "./client";
 
+export const borrowingUserSchema = z.object({
+  id: z.number().int(),
+  name: z.string(),
+  email_address: z.string(),
+});
+
 export const borrowingSchema = z.object({
   id: z.number().int(),
-  user_id: z.number().int(),
+  user: borrowingUserSchema,
   book_id: z.number().int(),
   borrowed_at: z.string(),
   due_date: z.string(),
@@ -28,16 +34,20 @@ const borrowingListSchema = z.object({
 
 export type Borrowing = z.infer<typeof borrowingSchema>;
 export type BorrowingList = z.infer<typeof borrowingListSchema>;
+export type BorrowingUser = z.infer<typeof borrowingUserSchema>;
 
 export type BorrowingStatus = "active" | "returned";
 
 export async function listBorrowings(
-  params: { status?: BorrowingStatus } = {},
+  params: { status?: BorrowingStatus; book_id?: number } = {},
   signal?: AbortSignal,
 ): Promise<BorrowingList> {
   const search = new URLSearchParams();
   if (params.status) {
     search.set("status", params.status);
+  }
+  if (typeof params.book_id === "number") {
+    search.set("book_id", String(params.book_id));
   }
   const qs = search.toString();
   const data = await apiFetch<unknown>(
@@ -52,5 +62,13 @@ export async function createBorrowing(bookId: number): Promise<Borrowing> {
     method: "POST",
     body: { book_id: bookId },
   });
+  return borrowingSchema.parse(data);
+}
+
+export async function returnBorrowing(borrowingId: number): Promise<Borrowing> {
+  const data = await apiFetch<unknown>(
+    `/api/v1/borrowings/${borrowingId}/returns`,
+    { method: "POST" },
+  );
   return borrowingSchema.parse(data);
 }

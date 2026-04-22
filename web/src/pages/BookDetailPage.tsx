@@ -3,6 +3,7 @@ import { ApiError } from "../api/client";
 import { BookCover } from "../features/books/BookCover";
 import { ChevronLeftIcon } from "../features/books/icons";
 import { useBook } from "../features/books/useBook";
+import { ActiveBorrowingsPanel } from "../features/borrowings/ActiveBorrowingsPanel";
 import { BorrowPanel } from "../features/borrowings/BorrowPanel";
 import { useAuthStore } from "../store/authStore";
 
@@ -98,6 +99,8 @@ export default function BookDetailPage() {
               value={String(book.available_copies)}
             />
           </dl>
+
+          {isLibrarian ? <ActiveBorrowingsPanel bookId={book.id} /> : null}
         </div>
       </div>
     </article>

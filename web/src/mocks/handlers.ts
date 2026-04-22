@@ -118,6 +118,30 @@ export const handlers: HttpHandler[] = [
       meta: { page: 1, per_page: 20, total: 0 },
     }),
   ),
+  http.post(
+    `${API_URL}/api/v1/borrowings/:borrowingId/returns`,
+    ({ params }) => {
+      const id = Number(params.borrowingId);
+      const book = testBooks[0];
+      const borrowing: Borrowing = {
+        id,
+        user: {
+          id: testUser.id,
+          name: testUser.name,
+          email_address: testUser.email_address,
+        },
+        book_id: book.id,
+        borrowed_at: "2026-04-08T12:00:00Z",
+        due_date: "2026-04-22T12:00:00Z",
+        returned_at: "2026-04-22T15:00:00Z",
+        overdue: false,
+        status: "returned",
+        book,
+        created_at: "2026-04-08T12:00:00Z",
+      };
+      return HttpResponse.json(borrowing);
+    },
+  ),
   http.get(`${API_URL}/api/v1/dashboard/member`, () =>
     HttpResponse.json({ active_borrowings: [] }),
   ),
@@ -147,7 +171,11 @@ export const handlers: HttpHandler[] = [
 
     const borrowing: Borrowing = {
       id: 100 + book.id,
-      user_id: testUser.id,
+      user: {
+        id: testUser.id,
+        name: testUser.name,
+        email_address: testUser.email_address,
+      },
       book_id: book.id,
       borrowed_at: borrowedAt.toISOString(),
       due_date: dueDate.toISOString(),
