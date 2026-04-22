@@ -10,27 +10,21 @@ RSpec.describe "Api::V1::Users", type: :request do
       parameter name: :payload, in: :body, schema: {
         type: :object,
         properties: {
-          user: {
-            type: :object,
-            properties: {
-              email_address: { type: :string, example: "new@example.com" },
-              password: { type: :string, example: "password123" },
-              name: { type: :string, example: "Ada Lovelace" }
-            },
-            required: %w[email_address password name]
-          }
+          email_address: { type: :string, example: "new@example.com" },
+          password: { type: :string, example: "password123" },
+          name: { type: :string, example: "Ada Lovelace" }
         },
-        required: %w[user]
+        required: %w[email_address password name]
       }
 
       response "201", "creates a member and returns a bearer token" do
+        schema "$ref" => "#/components/schemas/AuthSuccess"
+
         let(:payload) do
           {
-            user: {
-              email_address: "new@example.com",
-              password: "password123",
-              name: "Ada Lovelace"
-            }
+            email_address: "new@example.com",
+            password: "password123",
+            name: "Ada Lovelace"
           }
         end
 
@@ -48,13 +42,13 @@ RSpec.describe "Api::V1::Users", type: :request do
       end
 
       response "422", "rejects an invalid payload" do
+        schema "$ref" => "#/components/schemas/ErrorEnvelope"
+
         let(:payload) do
           {
-            user: {
-              email_address: "new@example.com",
-              password: "short",
-              name: "Ada Lovelace"
-            }
+            email_address: "new@example.com",
+            password: "short",
+            name: "Ada Lovelace"
           }
         end
 
@@ -72,12 +66,10 @@ RSpec.describe "Api::V1::Users", type: :request do
     it "ignores a client-supplied role and creates a member" do
       post "/api/v1/users",
            params: {
-             user: {
-               email_address: "sneaky@example.com",
-               password: "password123",
-               name: "Ada Lovelace",
-               role: "librarian"
-             }
+             email_address: "sneaky@example.com",
+             password: "password123",
+             name: "Ada Lovelace",
+             role: "librarian"
            },
            as: :json
 
@@ -90,10 +82,8 @@ RSpec.describe "Api::V1::Users", type: :request do
     it "rejects a signup missing name with a clear error" do
       post "/api/v1/users",
            params: {
-             user: {
-               email_address: "nameless@example.com",
-               password: "password123"
-             }
+             email_address: "nameless@example.com",
+             password: "password123"
            },
            as: :json
 

@@ -14,7 +14,7 @@ module Api
       private
 
       def user_params
-        params.require(:user).permit(:email_address, :password, :name)
+        params.permit(:email_address, :password, :name)
       end
     end
   end

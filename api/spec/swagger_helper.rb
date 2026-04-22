@@ -33,6 +33,38 @@ RSpec.configure do |config|
             scheme: :bearer,
             bearerFormat: "opaque"
           }
+        },
+        schemas: {
+          User: {
+            type: :object,
+            properties: {
+              id: { type: :integer, example: 1 },
+              email_address: { type: :string, format: :email, example: "member@example.com" },
+              role: { type: :string, enum: %w[member librarian], example: "member" },
+              name: { type: :string, example: "Ada Lovelace" },
+              created_at: { type: :string, format: "date-time", example: "2026-04-21T12:00:00Z" }
+            },
+            required: %w[id email_address role name created_at]
+          },
+          AuthSuccess: {
+            type: :object,
+            properties: {
+              token: { type: :string, example: "abc123def456ghi789jkl012" },
+              user: { "$ref" => "#/components/schemas/User" }
+            },
+            required: %w[token user]
+          },
+          ErrorEnvelope: {
+            type: :object,
+            properties: {
+              errors: {
+                type: :array,
+                items: { type: :string },
+                example: [ "Invalid email or password" ]
+              }
+            },
+            required: %w[errors]
+          }
         }
       }
     }

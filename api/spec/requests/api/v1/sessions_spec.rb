@@ -17,6 +17,8 @@ RSpec.describe "Api::V1::Sessions", type: :request do
       }
 
       response "201", "returns a bearer token and the user" do
+        schema "$ref" => "#/components/schemas/AuthSuccess"
+
         let!(:user) { create(:user, password: "password123") }
         let(:payload) { { email_address: user.email_address, password: "password123" } }
 
@@ -31,6 +33,8 @@ RSpec.describe "Api::V1::Sessions", type: :request do
       end
 
       response "401", "returns a generic error when the password is wrong" do
+        schema "$ref" => "#/components/schemas/ErrorEnvelope"
+
         let!(:user) { create(:user, password: "password123") }
         let(:payload) { { email_address: user.email_address, password: "wrong-password" } }
 
@@ -40,6 +44,8 @@ RSpec.describe "Api::V1::Sessions", type: :request do
       end
 
       response "401", "returns a generic error for invalid credentials" do
+        schema "$ref" => "#/components/schemas/ErrorEnvelope"
+
         let(:payload) { { email_address: "nobody@example.com", password: "password123" } }
 
         run_test! do |response|
