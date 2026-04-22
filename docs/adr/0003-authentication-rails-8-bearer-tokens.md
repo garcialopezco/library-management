@@ -68,3 +68,4 @@ Minimal JWT-for-Rails-API gem. Discarded because it is effectively unmaintained 
 
 - **2026-04-21**: the `User` payload returned by `POST /api/v1/users` and `POST /api/v1/sessions` is built by `UserSerializer`, a plain Ruby object under `app/serializers/`. Rationale and alternatives in ADR-008.
 - **2026-04-21**: auth request specs (`spec/requests/api/v1/users_spec.rb` and `sessions_spec.rb`) are written in the rswag DSL so the OpenAPI contract at `/api-docs` stays in lockstep with behavior. Rationale and alternatives in ADR-009.
+- **2026-04-21**: `POST /api/v1/users` accepts a flat request body `{ email_address, password, name }` at the root. The previous `{user:{...}}` wrapper is dropped. Rationale and the broader request/response shape rules in ADR-011.
