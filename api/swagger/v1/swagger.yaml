@@ -205,9 +205,13 @@ paths:
                     password:
                       type: string
                       example: password123
+                    name:
+                      type: string
+                      example: Ada Lovelace
                   required:
                   - email_address
                   - password
+                  - name
               required:
               - user
 servers:
