@@ -64,6 +64,41 @@ RSpec.configure do |config|
               }
             },
             required: %w[errors]
+          },
+          Book: {
+            type: :object,
+            properties: {
+              id:               { type: :integer, example: 42 },
+              title:            { type: :string,  example: "The Pragmatic Programmer" },
+              author:           { type: :string,  example: "Andy Hunt" },
+              genre:            { type: :string,  example: "Non-fiction" },
+              isbn:             { type: :string,  example: "9780135957059" },
+              total_copies:     { type: :integer, example: 3 },
+              available_copies: { type: :integer, example: 2 },
+              created_at:       { type: :string,  format: "date-time", example: "2026-04-21T12:00:00Z" },
+              updated_at:       { type: :string,  format: "date-time", example: "2026-04-21T12:30:00Z" }
+            },
+            required: %w[id title author genre isbn total_copies available_copies created_at updated_at]
+          },
+          PaginationMeta: {
+            type: :object,
+            properties: {
+              page:     { type: :integer, example: 1 },
+              per_page: { type: :integer, example: 20 },
+              total:    { type: :integer, example: 37 }
+            },
+            required: %w[page per_page total]
+          },
+          BookList: {
+            type: :object,
+            properties: {
+              data: {
+                type: :array,
+                items: { "$ref" => "#/components/schemas/Book" }
+              },
+              meta: { "$ref" => "#/components/schemas/PaginationMeta" }
+            },
+            required: %w[data meta]
           }
         }
       }
