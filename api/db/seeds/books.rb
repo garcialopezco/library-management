@@ -3,17 +3,10 @@
 # can construct cover URLs as https://covers.openlibrary.org/b/isbn/{isbn}-L.jpg
 # and get real artwork for every row.
 #
-# Two demo flags on top of the core attributes:
-#   all_borrowed: forces available_copies = 0 after creation so FR-BORROW-02 (422
-#                 when borrowing a book with no copies) can be demonstrated even
-#                 before the Borrowings slice lands.
-#   discarded:    soft-deletes the book via SoftDeletable so FR-BOOK-03
-#                 (discarded books disappear from the catalog but history
-#                 survives) has something to show.
-#
-# Both flags are temporary scaffolding for this slice. Once the Borrowings model
-# exists, "all copies out" becomes real Borrowing rows, and the discarded book
-# will carry historical borrowings attached to it.
+# The `discarded: true` flag soft-deletes the book via SoftDeletable so
+# FR-BOOK-03 (discarded books disappear from the catalog but history survives)
+# can be demonstrated. The historical borrowing that attaches to the discarded
+# book is seeded by db/seeds/borrowings.rb.
 
 BOOKS = [
   # Fiction
@@ -26,7 +19,7 @@ BOOKS = [
   # Non-fiction
   { title: "The Labyrinth of Solitude",             author: "Octavio Paz",       genre: "Non-fiction", isbn: "9780802150424", total_copies: 2 },
   { title: "Sapiens: A Brief History of Humankind", author: "Yuval Noah Harari", genre: "Non-fiction", isbn: "9780062316097", total_copies: 4 },
-  { title: "The Pragmatic Programmer",              author: "Andy Hunt",         genre: "Non-fiction", isbn: "9780135957059", total_copies: 2, all_borrowed: true },
+  { title: "The Pragmatic Programmer",              author: "Andy Hunt",         genre: "Non-fiction", isbn: "9780135957059", total_copies: 2 },
   { title: "Thinking, Fast and Slow",               author: "Daniel Kahneman",   genre: "Non-fiction", isbn: "9780374533557", total_copies: 3 },
   { title: "Guns, Germs, and Steel",                author: "Jared M. Diamond",  genre: "Non-fiction", isbn: "9780393317558", total_copies: 1 },
 
@@ -66,12 +59,20 @@ def seed_book(attrs)
     book.assign_attributes(attrs.slice(*CORE_ATTRS))
     book.save!
 
-    book.update_column(:available_copies, 0) if attrs[:all_borrowed]
     book.discard! if attrs[:discarded] && book.discarded_at.nil?
   end
 end
 
-BOOKS.each { |attrs| seed_book(attrs) }
+declared = BOOKS.map { |attrs| seed_book(attrs) }
+# Drop any book not declared by this seed file so the demo stays deterministic
+# across reruns. Cascade through borrowings first because the schema has no
+# `dependent: :destroy` (ADR-012). Use `unscoped` so discarded strays are
+# considered.
+stranger_ids = Book.unscoped.where.not(id: declared.map(&:id)).pluck(:id)
+if stranger_ids.any?
+  Borrowing.where(book_id: stranger_ids).delete_all
+  Book.unscoped.where(id: stranger_ids).delete_all
+end
 
-puts "Seeded #{Book.count} books " \
+puts "Seeded #{Book.unscoped.count} books " \
      "(#{Book.kept.count} kept, #{Book.discarded.count} discarded)"

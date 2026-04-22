@@ -29,7 +29,16 @@ DEMO_USERS = [
   { email_address: "member12@demo.com",   role: :member,    name: "Sarah Wilson" }
 ].freeze
 
-DEMO_USERS.each { |attrs| seed_user(**attrs) }
+declared = DEMO_USERS.map { |attrs| seed_user(**attrs) }
+# Drop any user not declared by this seed file so the demo stays deterministic
+# across reruns. Cascade through sessions and borrowings first because the
+# schema has no `dependent: :destroy` (ADR-012).
+stranger_ids = User.where.not(id: declared.map(&:id)).pluck(:id)
+if stranger_ids.any?
+  Borrowing.where(user_id: stranger_ids).delete_all
+  Session.where(user_id: stranger_ids).delete_all
+  User.where(id: stranger_ids).delete_all
+end
 
 puts "Seeded #{User.count} users " \
      "(#{User.role_librarian.count} librarians, #{User.role_member.count} members)"
