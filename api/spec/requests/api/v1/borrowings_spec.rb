@@ -2,6 +2,73 @@ require "swagger_helper"
 
 RSpec.describe "Api::V1::Borrowings", type: :request do
   path "/api/v1/borrowings" do
+    get "List borrowings" do
+      tags "Borrowings"
+      security [ { bearer_auth: [] } ]
+      produces "application/json"
+
+      response "200", "returns the member's own borrowings in a data+meta envelope, newest first" do
+        schema "$ref" => "#/components/schemas/BorrowingList"
+
+        let(:user)         { create(:user, role: :member) }
+        let(:other_member) { create(:user, role: :member) }
+        let(:session)      { Session.create!(user: user) }
+        let(:Authorization) { "Bearer #{session.token}" }
+
+        let!(:older_own)    { create(:borrowing, user: user,         borrowed_at: 3.days.ago) }
+        let!(:newer_own)    { create(:borrowing, user: user,         borrowed_at: 1.day.ago) }
+        let!(:someone_else) { create(:borrowing, user: other_member, borrowed_at: 2.days.ago) }
+
+        run_test! do |response|
+          body = JSON.parse(response.body)
+
+          expect(body.keys).to contain_exactly("data", "meta")
+
+          ids = body["data"].map { |b| b["id"] }
+          expect(ids).to     include(older_own.id, newer_own.id)
+          expect(ids).not_to include(someone_else.id)
+          expect(ids.first).to eq(newer_own.id)
+
+          entry = body["data"].find { |b| b["id"] == newer_own.id }
+          expect(entry.keys).to include(
+            "id", "user_id", "book_id", "borrowed_at", "due_date",
+            "returned_at", "overdue", "status", "book", "created_at"
+          )
+
+          expect(body["meta"]).to eq("page" => 1, "per_page" => 20, "total" => 2)
+        end
+      end
+
+      response "200", "returns every borrowing for a librarian" do
+        schema "$ref" => "#/components/schemas/BorrowingList"
+
+        let(:librarian) { create(:user, role: :librarian) }
+        let(:session)   { Session.create!(user: librarian) }
+        let(:Authorization) { "Bearer #{session.token}" }
+
+        let!(:one) { create(:borrowing) }
+        let!(:two) { create(:borrowing) }
+
+        run_test! do |response|
+          body = JSON.parse(response.body)
+          ids  = body["data"].map { |b| b["id"] }
+
+          expect(ids).to include(one.id, two.id)
+          expect(body["meta"]["total"]).to eq(2)
+        end
+      end
+
+      response "401", "returns an error for a missing or invalid bearer token" do
+        schema "$ref" => "#/components/schemas/ErrorEnvelope"
+
+        let(:Authorization) { "Bearer unknown-token" }
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)).to eq("errors" => [ "Authentication required" ])
+        end
+      end
+    end
+
     post "Create a borrowing" do
       tags "Borrowings"
       security [ { bearer_auth: [] } ]
@@ -90,6 +157,7 @@ RSpec.describe "Api::V1::Borrowings", type: :request do
     end
   end
 
+  it_behaves_like "requires_authentication", :get,  "/api/v1/borrowings"
   it_behaves_like "requires_authentication", :post, "/api/v1/borrowings"
 
   describe "controller ignores client-supplied user_id" do
