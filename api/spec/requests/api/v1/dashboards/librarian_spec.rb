@@ -14,14 +14,21 @@ RSpec.describe "Api::V1::Dashboards::Librarian", type: :request do
         let(:session)       { Session.create!(user: librarian) }
         let(:Authorization) { "Bearer #{session.token}" }
 
+        let!(:book_a) { create(:book, total_copies: 3) }
+        let!(:book_b) { create(:book, total_copies: 5) }
+        let!(:discarded_book) { create(:book, total_copies: 7, discarded_at: Time.current) }
+        let!(:active_a)       { create(:borrowing, book: book_a) }
+        let!(:active_b)       { create(:borrowing, book: book_b) }
+        let!(:returned)       { create(:borrowing, book: book_a, returned_at: Time.current) }
+
         run_test! do |response|
           body = JSON.parse(response.body)
 
           expect(body.keys).to contain_exactly(
             "total_books", "total_borrowed", "due_today", "members_with_overdue"
           )
-          expect(body["total_books"]).to          be_a(Integer)
-          expect(body["total_borrowed"]).to       be_a(Integer)
+          expect(body["total_books"]).to    eq(8)
+          expect(body["total_borrowed"]).to eq(2)
           expect(body["due_today"]).to            be_a(Integer)
           expect(body["members_with_overdue"]).to be_an(Array)
         end

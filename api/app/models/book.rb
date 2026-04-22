@@ -14,6 +14,10 @@ class Book < ApplicationRecord
   validates :available_copies, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
   validate :available_copies_within_total_copies
 
+  def self.total_copies_sum
+    kept.sum(:total_copies)
+  end
+
   private
 
   def initialize_available_copies

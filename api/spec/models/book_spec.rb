@@ -107,4 +107,24 @@ RSpec.describe Book, type: :model do
       it { is_expected.not_to allow_value("012345678x").for(:isbn) }
     end
   end
+
+  describe ".total_copies_sum" do
+    it "sums total_copies across kept books" do
+      create(:book, total_copies: 3)
+      create(:book, total_copies: 5)
+
+      expect(Book.total_copies_sum).to eq(8)
+    end
+
+    it "excludes discarded books" do
+      create(:book, total_copies: 4)
+      create(:book, total_copies: 2, discarded_at: Time.current)
+
+      expect(Book.total_copies_sum).to eq(4)
+    end
+
+    it "returns 0 when there are no kept books" do
+      expect(Book.total_copies_sum).to eq(0)
+    end
+  end
 end
