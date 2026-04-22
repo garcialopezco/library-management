@@ -143,6 +143,21 @@ end
 - **Request specs** for API endpoints, payload shape, and status codes. This is the end-to-end layer for this repo.
 - **System / feature specs**: do not apply here. UI-level end-to-end testing lives in the frontend codebase.
 
+### Clock control
+`ActiveSupport::Testing::TimeHelpers` is included globally in `spec/rails_helper.rb`. Clock-dependent specs use the block form of `travel_to` with **relative arithmetic only**:
+
+```ruby
+travel_to Date.current.beginning_of_day + 12.hours do
+  # midday of today; safe for day-based assertions, no DST edge cases
+end
+
+travel_to(Date.current.end_of_day - 1.hour) do
+  # near the end of the local day; exposes UTC-vs-zone bugs
+end
+```
+
+Do not hardcode calendar dates (`Date.new(2026, 4, 21)`) or name the timezone (`Time.zone.local(2026, 4, 21, 23, 0)`, `-05:00`). Fixtures are relative to the frozen moment: `Time.current`, `1.day.ago`, `1.day.from_now`. The test encodes "the query classifies rows according to the configured zone", not a specific zone. No `after { travel_back }` is needed; `TimeHelpers` registers its own cleanup.
+
 ### Required edge cases
 - Duplicate simultaneous borrow by the same member for the same book.
 - Borrow attempted when `available_copies = 0`.
