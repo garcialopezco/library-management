@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_04_21_235615) do
+ActiveRecord::Schema[8.1].define(version: 2026_04_22_033751) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -30,6 +30,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_04_21_235615) do
     t.check_constraint "available_copies <= total_copies", name: "books_available_copies_within_total"
     t.check_constraint "available_copies >= 0", name: "books_available_copies_non_negative"
     t.check_constraint "total_copies >= 1", name: "books_total_copies_positive"
+  end
+
+  create_table "borrowings", force: :cascade do |t|
+    t.bigint "book_id", null: false
+    t.datetime "borrowed_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "due_date", null: false
+    t.datetime "returned_at"
+    t.datetime "updated_at", null: false
+    t.bigint "user_id", null: false
+    t.index ["book_id"], name: "index_borrowings_on_book_id"
+    t.index ["due_date"], name: "index_borrowings_on_due_date"
+    t.index ["returned_at"], name: "index_borrowings_on_returned_at"
+    t.index ["user_id", "book_id"], name: "idx_unique_active_borrowing_per_user_book", unique: true, where: "(returned_at IS NULL)"
+    t.index ["user_id"], name: "index_borrowings_on_user_id"
   end
 
   create_table "sessions", force: :cascade do |t|
@@ -53,5 +68,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_04_21_235615) do
     t.index "lower((email_address)::text)", name: "index_users_on_lower_email_address", unique: true
   end
 
+  add_foreign_key "borrowings", "books"
+  add_foreign_key "borrowings", "users"
   add_foreign_key "sessions", "users"
 end

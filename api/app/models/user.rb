@@ -3,6 +3,8 @@ class User < ApplicationRecord
 
   enum :role, { member: 0, librarian: 1 }, default: :member, prefix: true
 
+  has_many :borrowings
+
   normalizes :email_address, with: ->(e) { e.strip.downcase }
   normalizes :name, with: ->(n) { n.to_s.strip }
 
