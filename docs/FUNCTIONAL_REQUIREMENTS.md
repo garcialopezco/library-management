@@ -231,7 +231,7 @@ Requirements are grouped into seven capabilities:
 - **Priority**: MUST
 - **Source**: "Librarian users can mark a book as returned."
 - **Acceptance criteria**:
-  - `PATCH /borrowings/:id/return` transitions the state to `returned` and sets `returned_at`.
+  - `POST /borrowings/:borrowing_id/returns` transitions the state to `returned` and sets `returned_at`.
   - Only librarians can execute this action (see FR-AUTHZ-03).
   - The book's `available_copies` increases by 1.
   - Successful response: `200 OK` with the updated borrowing.
@@ -250,7 +250,7 @@ Requirements are grouped into seven capabilities:
 - **Source**: "A dashboard showing total books, total borrowed books, books due today, and a list of members with overdue books."
 - **Acceptance criteria**:
   - `GET /dashboard` for a librarian returns:
-    - `total_books`: sum of `total_copies` across all books (alternative: number of distinct titles; decision documented).
+    - `total_books`: sum of `total_copies` across all kept (non-discarded) books. Counts physical copies in the inventory, not distinct titles; parallels `total_borrowed`, which counts active borrowings (copies out) rather than titles.
     - `total_borrowed`: number of active borrowings.
     - `due_today`: number of borrowings with `due_date == today`.
     - `members_with_overdue`: list of members with at least one overdue borrowing, including `name`, `email_address`, and count of overdue items.
@@ -274,7 +274,7 @@ Requirements are grouped into seven capabilities:
 - **Minimum endpoints**:
   - Auth: `POST /users` (signup), `POST /sessions` (login), `DELETE /session` (logout)
   - Books: `GET /books`, `POST /books`, `GET /books/:id`, `PATCH /books/:id`, `DELETE /books/:id`
-  - Borrowings: `GET /borrowings`, `POST /borrowings`, `GET /borrowings/:id`, `PATCH /borrowings/:id/return`
+  - Borrowings: `GET /borrowings`, `POST /borrowings`, `GET /borrowings/:id`, `POST /borrowings/:borrowing_id/returns`
   - Dashboard: `GET /dashboard`
 - **Acceptance criteria**:
   - Resource names are plural and in English.
@@ -326,13 +326,13 @@ These rules are domain invariants. Any endpoint that touches them must respect t
        │ active  │  (returned_at = null)
        └─────────┘
             │
-            │  PATCH /borrowings/:id/return   (librarian only)
+            │  POST /borrowings/:borrowing_id/returns   (librarian only)
             ▼
        ┌──────────┐
        │ returned │  (returned_at = now)
        └──────────┘
             │
-            │  any subsequent PATCH /return ⇒ 422
+            │  any subsequent POST /returns ⇒ 422
             ▼
          (terminal)
 ```
