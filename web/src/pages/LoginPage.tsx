@@ -1,4 +1,5 @@
 import { useState } from "react";
+import heroImage from "../assets/hero-library.webp";
 import { BadgeIcon, BuildingIcon } from "../features/auth/icons";
 import { LoginForm } from "../features/auth/LoginForm";
 import { RegisterForm } from "../features/auth/RegisterForm";
@@ -16,9 +17,10 @@ export default function LoginPage() {
     <main className="flex min-h-screen flex-col lg:flex-row">
       <section
         aria-hidden="true"
-        className="relative hidden overflow-hidden bg-gradient-to-br from-primary via-primary to-primary/70 lg:flex lg:w-7/12 lg:flex-col lg:justify-between lg:p-16"
+        style={{ backgroundImage: `url(${heroImage})` }}
+        className="relative hidden overflow-hidden bg-primary bg-cover bg-center bg-blend-multiply lg:flex lg:w-7/12 lg:flex-col lg:justify-between lg:p-16"
       >
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,theme(colors.secondary)/20%,transparent_60%)]" />
+        <div className="absolute inset-0 bg-gradient-to-t from-primary/90 via-primary/40 to-transparent" />
         <p className="relative font-display text-3xl italic tracking-tight text-surface">
           The Archivist
         </p>
