@@ -68,6 +68,12 @@ paths:
             application/json:
               schema:
                 "$ref": "#/components/schemas/ErrorEnvelope"
+        '401':
+          description: returns an error for a missing or invalid bearer token
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ErrorEnvelope"
       requestBody:
         content:
           application/json:
@@ -126,6 +132,12 @@ paths:
             application/json:
               schema:
                 "$ref": "#/components/schemas/ErrorEnvelope"
+        '401':
+          description: returns an error for a missing or invalid bearer token
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ErrorEnvelope"
     patch:
       summary: Update a book
       tags:
@@ -148,6 +160,12 @@ paths:
                 "$ref": "#/components/schemas/ErrorEnvelope"
         '404':
           description: returns not found for a discarded book
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ErrorEnvelope"
+        '401':
+          description: returns an error for a missing or invalid bearer token
           content:
             application/json:
               schema:
@@ -190,6 +208,12 @@ paths:
                 "$ref": "#/components/schemas/ErrorEnvelope"
         '404':
           description: returns not found for a discarded book
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ErrorEnvelope"
+        '401':
+          description: returns an error for a missing or invalid bearer token
           content:
             application/json:
               schema:
