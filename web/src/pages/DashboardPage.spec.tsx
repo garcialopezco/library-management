@@ -51,15 +51,71 @@ describe("DashboardPage", () => {
     expect(screen.queryByText(/active loans/i)).not.toBeInTheDocument();
   });
 
-  it("redirects librarians to the catalog", async () => {
+  it("greets the librarian and shows library stats with the overdue members list", async () => {
+    server.use(
+      http.get(`${API_URL}/api/v1/dashboard/librarian`, () =>
+        HttpResponse.json({
+          total_books: 30,
+          total_borrowed: 12,
+          due_today: 4,
+          members_with_overdue: [
+            {
+              id: 7,
+              name: "Amelie Dubois",
+              email_address: "member03@demo.com",
+              overdue_count: 2,
+            },
+            {
+              id: 11,
+              name: "Tomás Ibarra",
+              email_address: "member07@demo.com",
+              overdue_count: 1,
+            },
+          ],
+        }),
+      ),
+    );
     signInAsLibrarian();
     renderWithProviders(<AppRoutes />, { initialEntries: ["/dashboard"] });
 
     expect(
       await screen.findByRole("heading", {
         level: 1,
-        name: /the collection/i,
+        name: /good to see you, rita/i,
       }),
+    ).toBeInTheDocument();
+    expect(await screen.findByText("30")).toBeInTheDocument();
+    expect(screen.getByText("12")).toBeInTheDocument();
+    expect(screen.getByText("4")).toBeInTheDocument();
+    expect(screen.getByText(/amelie dubois/i)).toBeInTheDocument();
+    expect(screen.getByText(/tomás ibarra/i)).toBeInTheDocument();
+    expect(screen.getByText(/2 books/i)).toBeInTheDocument();
+    expect(screen.getByText(/1 book$/i)).toBeInTheDocument();
+  });
+
+  it("shows a calm empty state when no members have overdue books", async () => {
+    signInAsLibrarian();
+    renderWithProviders(<AppRoutes />, { initialEntries: ["/dashboard"] });
+
+    expect(
+      await screen.findByText(/no members have overdue books/i),
+    ).toBeInTheDocument();
+  });
+
+  it("shows an error message when the librarian dashboard request fails", async () => {
+    server.use(
+      http.get(`${API_URL}/api/v1/dashboard/librarian`, () =>
+        HttpResponse.json(
+          { errors: ["Internal server error"] },
+          { status: 500 },
+        ),
+      ),
+    );
+    signInAsLibrarian();
+    renderWithProviders(<AppRoutes />, { initialEntries: ["/dashboard"] });
+
+    expect(
+      await screen.findByText(/could not load the library overview/i),
     ).toBeInTheDocument();
   });
 

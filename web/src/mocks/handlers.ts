@@ -121,6 +121,14 @@ export const handlers: HttpHandler[] = [
   http.get(`${API_URL}/api/v1/dashboard/member`, () =>
     HttpResponse.json({ active_borrowings: [] }),
   ),
+  http.get(`${API_URL}/api/v1/dashboard/librarian`, () =>
+    HttpResponse.json({
+      total_books: 0,
+      total_borrowed: 0,
+      due_today: 0,
+      members_with_overdue: [],
+    }),
+  ),
   http.post(`${API_URL}/api/v1/borrowings`, async ({ request }) => {
     const payload = (await request.json()) as { book_id?: number };
     const book = testBooks.find((item) => item.id === payload.book_id);
