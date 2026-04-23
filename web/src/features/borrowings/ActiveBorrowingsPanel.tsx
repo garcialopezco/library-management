@@ -1,6 +1,6 @@
 import type { Borrowing } from "../../api/borrowings";
 import { ApiError } from "../../api/client";
-import { dueStatus, formatShortDate } from "../dashboard/dueDate";
+import { dueStatus, formatShortDate } from "../../lib/date";
 import { useBookBorrowings } from "./useBookBorrowings";
 import { useReturnBorrowing } from "./useReturnBorrowing";
 

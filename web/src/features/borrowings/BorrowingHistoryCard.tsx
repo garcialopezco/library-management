@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 import type { Borrowing } from "../../api/borrowings";
 import { ActiveLoanCard } from "../dashboard/ActiveLoanCard";
-import { formatShortDate } from "../dashboard/dueDate";
+import { formatShortDate } from "../../lib/date";
 
 interface BorrowingHistoryCardProps {
   borrowing: Borrowing;
