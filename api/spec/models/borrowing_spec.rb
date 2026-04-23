@@ -65,6 +65,8 @@ RSpec.describe Borrowing, type: :model do
   end
 
   describe "#overdue?" do
+    around { |ex| travel_to(Date.current.beginning_of_day + 12.hours) { ex.run } }
+
     it "is true when active and due_date is before today" do
       # Given
       borrowing = build(:borrowing, due_date: 1.day.ago, returned_at: nil)
