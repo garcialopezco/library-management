@@ -80,3 +80,7 @@ export async function updateBook(id: number, input: BookInput): Promise<Book> {
   });
   return bookSchema.parse(data);
 }
+
+export async function deleteBook(id: number): Promise<void> {
+  await apiFetch<null>(`/api/v1/books/${id}`, { method: "DELETE" });
+}

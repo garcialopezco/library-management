@@ -97,6 +97,14 @@ export const handlers: HttpHandler[] = [
     };
     return HttpResponse.json(created, { status: 201 });
   }),
+  http.delete(`${API_URL}/api/v1/books/:id`, ({ params }) => {
+    const id = Number(params.id);
+    const exists = testBooks.some((item) => item.id === id);
+    if (!exists) {
+      return HttpResponse.json({ errors: ["Not found"] }, { status: 404 });
+    }
+    return new HttpResponse(null, { status: 204 });
+  }),
   http.patch(`${API_URL}/api/v1/books/:id`, async ({ params, request }) => {
     const id = Number(params.id);
     const existing = testBooks.find((item) => item.id === id);
