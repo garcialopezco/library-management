@@ -1,6 +1,7 @@
 import { Link, useParams } from "react-router";
 import { ApiError } from "../api/client";
 import { BookCover } from "../features/books/BookCover";
+import { DangerZone } from "../features/books/DangerZone";
 import { ChevronLeftIcon } from "../features/books/icons";
 import { useBook } from "../features/books/useBook";
 import { ActiveBorrowingsPanel } from "../features/borrowings/ActiveBorrowingsPanel";
@@ -101,6 +102,8 @@ export default function BookDetailPage() {
           </dl>
 
           {isLibrarian ? <ActiveBorrowingsPanel bookId={book.id} /> : null}
+
+          {isLibrarian ? <DangerZone book={book} /> : null}
         </div>
       </div>
     </article>
