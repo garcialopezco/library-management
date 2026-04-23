@@ -319,6 +319,26 @@ RSpec.describe "Api::V1::Books", type: :request do
         end
       end
 
+      response "422", "rejects removal when active borrowings exist" do
+        schema "$ref" => "#/components/schemas/ErrorEnvelope"
+
+        let(:user)    { create(:user, role: :librarian) }
+        let(:session) { Session.create!(user: user) }
+        let(:Authorization) { "Bearer #{session.token}" }
+
+        let(:book) { create(:book) }
+        let(:id)   { book.id }
+
+        before { create(:borrowing, book: book) }
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)).to eq(
+            "errors" => [ "Cannot remove a book with active borrowings" ]
+          )
+          expect(book.reload.discarded_at).to be_nil
+        end
+      end
+
       response "404", "returns not found for a discarded book" do
         schema "$ref" => "#/components/schemas/ErrorEnvelope"
 

@@ -18,6 +18,15 @@ class Book < ApplicationRecord
     kept.sum(:total_copies)
   end
 
+  def discard!
+    if borrowings.active.exists?
+      errors.add(:base, "Cannot remove a book with active borrowings")
+      raise ActiveRecord::RecordInvalid.new(self)
+    end
+
+    super
+  end
+
   private
 
   def initialize_available_copies

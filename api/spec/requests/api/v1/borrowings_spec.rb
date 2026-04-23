@@ -423,7 +423,7 @@ RSpec.describe "Api::V1::Borrowings", type: :request do
     let(:session)   { Session.create!(user: user) }
     let(:headers)   { { "Authorization" => "Bearer #{session.token}" } }
     let(:book)      { create(:book, title: "To Be Discarded", author: "Author A") }
-    let!(:borrowing) { create(:borrowing, user: user, book: book) }
+    let!(:borrowing) { create(:borrowing, user: user, book: book, returned_at: Time.current) }
 
     before { book.discard! }
 
@@ -439,7 +439,7 @@ RSpec.describe "Api::V1::Borrowings", type: :request do
       expect(entry["book"]["id"]).to     eq(book.id)
       expect(entry["book"]["title"]).to  eq("To Be Discarded")
       expect(entry["book"]["author"]).to eq("Author A")
-      expect(entry["status"]).to  eq("active")
+      expect(entry["status"]).to  eq("returned")
       expect(entry["overdue"]).to eq(false)
     end
 
@@ -455,7 +455,7 @@ RSpec.describe "Api::V1::Borrowings", type: :request do
       expect(body["book"]["id"]).to     eq(book.id)
       expect(body["book"]["title"]).to  eq("To Be Discarded")
       expect(body["book"]["author"]).to eq("Author A")
-      expect(body["status"]).to  eq("active")
+      expect(body["status"]).to  eq("returned")
       expect(body["overdue"]).to eq(false)
     end
   end

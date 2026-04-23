@@ -127,4 +127,32 @@ RSpec.describe Book, type: :model do
       expect(Book.total_copies_sum).to eq(0)
     end
   end
+
+  describe "#discard!" do
+    context "with an active borrowing" do
+      it "raises RecordInvalid and keeps discarded_at nil" do
+        # Given
+        book = create(:book)
+        create(:borrowing, book: book)
+
+        # When / Then
+        expect { book.discard! }.to raise_error(ActiveRecord::RecordInvalid, /active borrowings/)
+        expect(book.reload.discarded_at).to be_nil
+      end
+    end
+
+    context "with only returned borrowings" do
+      it "discards the book" do
+        # Given
+        book = create(:book)
+        create(:borrowing, book: book, returned_at: Time.current)
+
+        # When
+        book.discard!
+
+        # Then
+        expect(book.reload.discarded_at).to be_present
+      end
+    end
+  end
 end
