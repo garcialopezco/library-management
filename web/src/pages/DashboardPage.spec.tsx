@@ -268,7 +268,7 @@ describe("DashboardPage", () => {
     renderWithProviders(<AppRoutes />, { initialEntries: ["/dashboard"] });
 
     expect(
-      screen.getByRole("tablist", { name: /filter borrowings/i }),
+      screen.getByRole("tablist", { name: /filter loans/i }),
     ).toBeInTheDocument();
     expect(
       await screen.findByRole("tab", { name: /^active$/i, selected: true }),

@@ -84,7 +84,7 @@ export function MemberDashboardView({ user }: MemberDashboardViewProps) {
 
         <div
           role="tablist"
-          aria-label="Filter borrowings"
+          aria-label="Filter loans"
           className="mb-6 flex w-max items-center rounded-full bg-surface-container-low p-1.5 shadow-sm"
         >
           {TABS.map((t) => {
