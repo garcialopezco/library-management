@@ -34,6 +34,7 @@ export interface ListBooksParams {
   query?: string;
   field?: SearchField;
   genre?: string;
+  per_page?: number;
 }
 
 function buildQueryString(params: ListBooksParams): string {
@@ -44,6 +45,9 @@ function buildQueryString(params: ListBooksParams): string {
   }
   if (params.genre) {
     search.set("genre", params.genre);
+  }
+  if (params.per_page !== undefined) {
+    search.set("per_page", String(params.per_page));
   }
   const qs = search.toString();
   return qs ? `?${qs}` : "";

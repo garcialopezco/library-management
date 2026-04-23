@@ -29,6 +29,7 @@ export default function BooksPage() {
     query: trimmedQuery,
     field,
     genre: genre || undefined,
+    per_page: 100,
   });
 
   const hasFilters = trimmedQuery.length > 0 || genre !== "";
