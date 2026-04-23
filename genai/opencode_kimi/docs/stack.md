@@ -1,0 +1,7 @@
+- Language: Python >=3.12
+- Framework: FastAPI
+- Package manager: uv
+- Persistence: SQLite (file-based)
+- Auth: JWT bearer (HS256, stateless)
+- Code quality: Black, Flake8
+- Testing: pytest

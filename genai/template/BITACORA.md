@@ -1,0 +1,7 @@
+# BITACORA
+
+## Decisions
+
+## Corrections
+
+## Agreements
