@@ -4,7 +4,7 @@ import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it } from "vitest";
 import { AppRoutes } from "../../App";
 import { server } from "../../mocks/server";
-import { testUser } from "../../mocks/handlers";
+import { testBooks, testUser } from "../../mocks/handlers";
 import { useAuthStore } from "../../store/authStore";
 import { renderWithProviders } from "../../test/renderWithProviders";
 
@@ -21,7 +21,23 @@ function signInAsMember() {
   useAuthStore.setState({ token: "test-token", user: testUser });
 }
 
+function serveRemovableBook() {
+  const removable = {
+    ...testBooks[0],
+    available_copies: testBooks[0].total_copies,
+  };
+  server.use(
+    http.get(`${API_URL}/api/v1/books/:id`, ({ params }) => {
+      if (Number(params.id) === removable.id) {
+        return HttpResponse.json(removable);
+      }
+      return HttpResponse.json({ errors: ["Not found"] }, { status: 404 });
+    }),
+  );
+}
+
 async function openDetailAsLibrarian() {
+  serveRemovableBook();
   signInAsLibrarian();
   const user = userEvent.setup();
   renderWithProviders(<AppRoutes />, { initialEntries: ["/books/1"] });
@@ -63,6 +79,23 @@ describe("DangerZone on BookDetailPage", () => {
     expect(
       screen.getByRole("button", { name: /remove from catalog/i }),
     ).toBeInTheDocument();
+  });
+
+  it("is hidden when the book has copies on loan", async () => {
+    signInAsLibrarian();
+    renderWithProviders(<AppRoutes />, { initialEntries: ["/books/1"] });
+
+    await screen.findByRole("heading", {
+      level: 1,
+      name: /the pragmatic programmer/i,
+    });
+
+    expect(
+      screen.queryByRole("heading", { name: /danger zone/i }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /remove from catalog/i }),
+    ).not.toBeInTheDocument();
   });
 
   it("reveals the inline confirmation on click and focuses Yes, remove", async () => {

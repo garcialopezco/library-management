@@ -44,7 +44,10 @@ export function DangerZone({ book }: DangerZoneProps) {
     }
   }, [confirming]);
 
+  const hasActiveBorrowings = book.available_copies < book.total_copies;
+
   if (!isLibrarian) return null;
+  if (hasActiveBorrowings) return null;
 
   const handleConfirm = () => mutation.mutate();
   const handleCancel = () => setConfirming(false);
