@@ -131,7 +131,7 @@ function AvailabilityPill({ available }: { available: boolean }) {
     >
       <span
         className={`h-2 w-2 rounded-full ${
-          available ? "bg-secondary" : "bg-error"
+          available ? "bg-primary" : "bg-error"
         }`}
         aria-hidden="true"
       />
